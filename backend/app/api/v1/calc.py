@@ -1,13 +1,27 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.deps import get_current_user_id
 from app.domain.methodology.registry import get_calculator
 from app.schemas.form_crop import CropInput
+from app.schemas.form_dairy import DairyInput
+from app.domain.methodology.ufmd_2024_1.bulls import BullsInput
+from app.domain.methodology.ufmd_2024_1.swine import SwineInput
+from app.domain.methodology.ufmd_2024_1.poultry import PoultryInput
+from app.domain.methodology.ufmd_2024_1.bees import BeesInput
 
 router = APIRouter(prefix="/calc", tags=["calc"])
+
+_MODULE_SCHEMAS: dict[str, type] = {
+    "crop": CropInput,
+    "dairy": DairyInput,
+    "bulls": BullsInput,
+    "swine": SwineInput,
+    "poultry": PoultryInput,
+    "bees": BeesInput,
+}
 
 
 class PreviewRequest(BaseModel):
@@ -26,13 +40,14 @@ async def preview(
     except KeyError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
+    schema_cls = _MODULE_SCHEMAS.get(body.module)
+    if not schema_cls:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown module: {body.module}")
+
     try:
-        if body.module == "crop":
-            inp = CropInput(**body.data)
-            result = calc(inp)
-        else:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Module {body.module} not yet supported")
-    except (ValueError, TypeError) as e:
+        inp = schema_cls(**body.data)
+        result = calc(inp)
+    except (ValueError, ValidationError, TypeError) as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
 
     return result.model_dump(mode="json")
