@@ -1,0 +1,32 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches: [develop]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.STAGING_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync files
+        run: |
+          rsync -avz --exclude='.git' --exclude='node_modules' --exclude='__pycache__' \
+            -e "ssh -i ~/.ssh/id_rsa" \
+            . ubuntu@${{ secrets.STAGING_HOST }}:/opt/agroforma/
+
+      - name: Run migrations and restart
+        run: |
+          ssh ubuntu@${{ secrets.STAGING_HOST }} << 'REMOTE'
+            cd /opt/agroforma/backend
+            uv run alembic upgrade head
+            sudo systemctl restart agroforma-backend || true
+          REMOTE

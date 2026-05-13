@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user_id
 from app.infrastructure.db.session import get_db
+from app.services.export_service import ExcelExportService, PDFExportService
 from app.services.form_service import FormService
 
 router = APIRouter(prefix="/forms", tags=["forms"])
@@ -114,3 +116,47 @@ async def reopen_form(
     svc = FormService(db)
     form = await svc.reopen_form(form_id, user_id, body.reason)
     return {"id": form.id, "status": form.status}
+
+
+@router.get("/{form_id}/export/pdf")
+async def export_pdf(
+    form_id: str,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+) -> Response:
+    svc = FormService(db)
+    form = await svc.get_form(form_id)
+    if not form:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Form not found")
+    export_svc = PDFExportService()
+    data = {"crop_name": form.name, "area_ha": 0, "yield_main_qha": 0, "price_main": 0,
+            "revenue": 0, "gm": 0, "gm1": 0, "gm2": 0, "gm3": 0, "profit": 0}
+    pdf_bytes = export_svc.export_crop(data, form_name=form.name)
+    filename = f"agroforma_{form_id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/{form_id}/export/xlsx")
+async def export_xlsx(
+    form_id: str,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+) -> Response:
+    svc = FormService(db)
+    form = await svc.get_form(form_id)
+    if not form:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Form not found")
+    export_svc = ExcelExportService()
+    data = {"crop_name": form.name, "area_ha": 0, "yield_main_qha": 0, "price_main": 0,
+            "revenue": 0, "variable_costs_ha": 0, "gm": 0, "gm1": 0, "gm2": 0, "gm3": 0, "profit": 0}
+    xlsx_bytes = export_svc.export_crop(data, form_name=form.name)
+    filename = f"agroforma_{form_id}.xlsx"
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

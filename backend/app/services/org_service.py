@@ -97,6 +97,12 @@ class OrgService:
         self._db.add(membership)
         await self._db.flush()
 
+    async def get_user_role(self, org_id: str, user_id: str) -> str | None:
+        result = await self._db.execute(
+            select(Membership.role).where(Membership.org_id == org_id, Membership.user_id == user_id)
+        )
+        return result.scalar_one_or_none()
+
     async def change_role(self, org_id: str, target_user_id: str, new_role: str, acting_user_id: str) -> None:
         if new_role == "owner":
             # Transfer ownership: demote current owner

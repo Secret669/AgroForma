@@ -121,3 +121,22 @@ async def password_set(body: PasswordSetRequest, db: AsyncSession = Depends(get_
         return {"status": "ok"}
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+class DeleteAccountRequest(LoginRequest):
+    pass  # just email + password
+
+
+@router.post("/delete-account")
+async def delete_account(
+    body: DeleteAccountRequest,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, str]:
+    from app.services.account_deletion_service import AccountDeletionService
+    svc = AccountDeletionService(db)
+    try:
+        grace_end = await svc.request_deletion(user_id, body.password)
+        return {"status": "scheduled", "deletion_at": grace_end.isoformat()}
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

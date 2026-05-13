@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user_id
+from app.infrastructure.db.models.audit_log import AuditLog
 from app.infrastructure.db.session import get_db
 from app.schemas.org import InviteRequest, OrgCreate, OrgOut, OrgUpdate
 from app.services.org_service import OrgService
@@ -94,3 +96,40 @@ async def accept_invitation(
         return {"status": "accepted"}
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.get("/{org_id}/audit-log")
+async def get_audit_log(
+    org_id: str,
+    limit: int = Query(50, le=200),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+) -> list[dict]:
+    svc = OrgService(db)
+    role = await svc.get_user_role(org_id, user_id)
+    if role not in ("owner", "admin"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    q = (
+        select(AuditLog)
+        .where(AuditLog.org_id == org_id)
+        .order_by(AuditLog.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    result = await db.execute(q)
+    entries = result.scalars().all()
+    return [
+        {
+            "id": e.id,
+            "action": e.action,
+            "entity_type": e.entity_type,
+            "entity_id": e.entity_id,
+            "user_id": e.user_id,
+            "before": e.before_data,
+            "after": e.after_data,
+            "ip": e.ip,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+        }
+        for e in entries
+    ]
