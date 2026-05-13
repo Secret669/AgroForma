@@ -1,0 +1,59 @@
+{
+  "auth": {
+    "login": "Login",
+    "logout": "Logout",
+    "register": "Register",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "fullName": "Full Name",
+    "forgotPassword": "Forgot Password?",
+    "resetPassword": "Reset Password",
+    "verifyEmail": "Verify Email",
+    "checkEmail": "Check Your Email",
+    "loginSuccess": "Login successful",
+    "invalidCredentials": "Invalid email or password",
+    "emailAlreadyExists": "This email is already registered",
+    "passwordsMismatch": "Passwords do not match",
+    "weakPassword": "Password must be at least 12 characters with uppercase, digit and special character",
+    "twoFactor": "Code from Authenticator"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "forms": "Forms",
+    "members": "Members",
+    "settings": "Settings",
+    "auditLog": "Audit Log",
+    "modules": {
+      "crop": "Crop Production",
+      "dairy": "Dairy Cattle",
+      "bulls": "Bull Fattening",
+      "swine": "Swine",
+      "poultry": "Poultry",
+      "bees": "Beekeeping"
+    }
+  },
+  "errors": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email format",
+    "serverError": "Server error. Please try again.",
+    "unauthorized": "Authorization required",
+    "forbidden": "Insufficient permissions",
+    "notFound": "Not found",
+    "tooManyRequests": "Too many requests. Please try again later."
+  },
+  "common": {
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "close": "Close",
+    "search": "Search",
+    "noData": "No data",
+    "offline": "You are offline. Changes will be saved locally and synced when online."
+  }
+}

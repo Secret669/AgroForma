@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --agro-primary: #2D6A2D;
+    --agro-secondary: #1B3A5C;
+    --agro-accent: #D4A017;
+  }
+  body {
+    @apply text-neutral-900 bg-neutral-50;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
