@@ -22,7 +22,7 @@ export function OrgSettingsPage() {
 
   const { data: org } = useQuery({
     queryKey: ["org", orgId],
-    queryFn: async () => (await apiClient.get<{ id: string; name: string; region: string }>(`/orgs/${orgId}`)).data,
+    queryFn: async () => (await apiClient.get<{ id: string; name: string; region: string }>(`/api/v1/orgs/${orgId}`)).data,
   });
 
   const { register, handleSubmit } = useForm<FormValues>({
@@ -31,12 +31,12 @@ export function OrgSettingsPage() {
   });
 
   const update = useMutation({
-    mutationFn: (data: FormValues) => apiClient.patch(`/orgs/${orgId}`, data),
+    mutationFn: (data: FormValues) => apiClient.patch(`/api/v1/orgs/${orgId}`, data),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["org", orgId] }),
   });
 
   const del = useMutation({
-    mutationFn: () => apiClient.delete(`/orgs/${orgId}`),
+    mutationFn: () => apiClient.delete(`/api/v1/orgs/${orgId}`),
     onSuccess: () => navigate("/dashboard"),
   });
 
@@ -46,7 +46,7 @@ export function OrgSettingsPage() {
 
       <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
         <h2 className="text-lg font-semibold mb-4">{t("org.name")}</h2>
-        <form onSubmit={handleSubmit((v) => update.mutate(v))} className="space-y-4">
+        <form onSubmit={handleSubmit((v) => update.mutate(v as FormValues))} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t("org.name")}</label>
             <input

@@ -2,17 +2,7 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/useAuth";
 import { OfflineIndicator } from "../components/OfflineIndicator";
-
-const MODULE_ICONS: Record<string, string> = {
-  crop: "🌾",
-  dairy: "🐄",
-  bulls: "🐂",
-  swine: "🐖",
-  poultry: "🐔",
-  bees: "🐝",
-};
-
-const MODULES = ["crop", "dairy", "bulls", "swine", "poultry", "bees"];
+import { useOrgRole } from "../orgs/hooks/useOrgRole";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -22,6 +12,8 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { t } = useTranslation();
   const { orgId } = useParams<{ orgId: string }>();
   const { user, logout } = useAuth();
+  const orgRole = useOrgRole(orgId);
+  const canSeeAudit = orgRole === "owner" || orgRole === "admin" || orgRole === "platform_admin";
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -37,7 +29,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <aside className="w-64 bg-agro-secondary text-white flex flex-col shrink-0">
         <div className="p-4 border-b border-white/10">
           <Link to="/dashboard" className="text-xl font-bold tracking-tight">
-            АгроФорма 2.0
+            АгроФорма
           </Link>
         </div>
 
@@ -49,18 +41,15 @@ export function AppLayout({ children }: AppLayoutProps) {
             📊 {t("nav.dashboard")}
           </Link>
 
-          <div className="pt-3 pb-1">
-            <p className="px-3 text-xs font-semibold text-white/50 uppercase tracking-wider">{t("nav.forms")}</p>
-          </div>
-          {MODULES.map((mod) => (
+          {/* Farms accordion */}
+          {orgId && (
             <Link
-              key={mod}
-              to={orgId ? `/orgs/${orgId}/forms?module=${mod}` : "#"}
+              to={`/orgs/${orgId}/farms`}
               className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-white/10"
             >
-              {MODULE_ICONS[mod]} {t(`modules.${mod}`)}
+              🌱 Господарства
             </Link>
-          ))}
+          )}
 
           {orgId && (
             <>
@@ -76,11 +65,19 @@ export function AppLayout({ children }: AppLayoutProps) {
                 👥 {t("members.title")}
               </Link>
               <Link
-                to={`/orgs/${orgId}/audit`}
+                to={`/orgs/${orgId}/settings`}
                 className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-white/10"
               >
-                📋 {t("nav.auditLog")}
+                ⚙️ Налаштування
               </Link>
+              {canSeeAudit && (
+                <Link
+                  to={`/orgs/${orgId}/audit`}
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-white/10"
+                >
+                  📋 {t("nav.auditLog")}
+                </Link>
+              )}
             </>
           )}
         </nav>

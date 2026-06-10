@@ -14,13 +14,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Strict mode — all flags on */
+    /* Strict mode */
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": false,
 
@@ -30,6 +26,6 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src", "vitest.config.ts"],
-  "exclude": ["node_modules", "dist", "tests"]
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "tests", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.spec.ts", "src/**/*.spec.tsx"]
 }

@@ -1,15 +1,7 @@
 import { WaterfallChart } from '@/components/charts/WaterfallChart'
 
 interface AnalysisTabProps {
-  result?: {
-    gm: string
-    gm1: string
-    gm2: string
-    gm3: string
-    profit: string
-    revenue: string
-    variable_costs_ha: string
-  }
+  result?: Record<string, string>
 }
 
 function fmt(v: string) {

@@ -3,13 +3,16 @@ import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/api/client'
 import { useAutosave } from '../hooks/useAutosave'
 import { cropSchema, type CropFormValues } from './schema'
+import { ExportMenu } from '../components/ExportMenu'
 import { GeneralTab } from './tabs/GeneralTab'
 import { MarginTab } from './tabs/MarginTab'
 import { FixedAssetsTab } from './tabs/FixedAssetsTab'
 import { AnalysisTab } from './tabs/AnalysisTab'
+import { ShareModal } from '../../pages/ShareModal'
 
 const TABS = [
   { id: 'general', label: 'Загальні' },
@@ -26,11 +29,22 @@ export function CropFormPage() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<TabId>('general')
   const [calcResult, setCalcResult] = useState<Record<string, string> | null>(null)
+  const [showShare, setShowShare] = useState(false)
+
+  const { data: myForms = [] } = useQuery<{ id: string; name: string; role: string }[]>({
+    queryKey: ['my-forms'],
+    queryFn: () => apiClient.get('/api/v1/my-forms').then(r => r.data),
+    staleTime: 60_000,
+  })
+  const currentForm = myForms.find(f => f.id === formId)
+  const isOwner = currentForm?.role === 'owner'
+  const formName = currentForm?.name ?? 'Рослинництво'
 
   const methods = useForm<CropFormValues>({
     resolver: zodResolver(cropSchema),
     mode: 'onChange',
     defaultValues: {
+      crop_name: '',
       area_ha: '0',
       yield_main_qha: '0',
       price_main: '0',
@@ -53,11 +67,10 @@ export function CropFormPage() {
 
   const saveFn = useCallback(async (data: CropFormValues) => {
     if (!formId) return
-    const res = await apiClient.post(`/api/v1/calc/preview`, {
-      module: 'crop',
-      methodology: 'ufmd-2024.1',
-      data,
-    })
+    const areaHa = parseFloat(data.area_ha || '0')
+    const priceMain = parseFloat(data.price_main || '0')
+    if (!data.crop_name || areaHa <= 0 || priceMain <= 0) return
+    const res = await apiClient.post(`/api/v1/forms/${formId}/save`, data)
     setCalcResult(res.data as Record<string, string>)
   }, [formId])
 
@@ -82,10 +95,29 @@ export function CropFormPage() {
             </button>
             <h1 className="text-h4 font-semibold text-neutral-800">Рослинництво</h1>
           </div>
-          <span className={`text-caption ${status === 'conflict' ? 'text-red-600' : 'text-neutral-500'}`}>
-            {statusLabel}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className={`text-caption ${status === 'conflict' ? 'text-red-600' : 'text-neutral-500'}`}>
+              {statusLabel}
+            </span>
+            {isOwner && formId && (
+              <button
+                onClick={() => setShowShare(true)}
+                title="Поділитися"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm text-neutral-600 border border-neutral-200 rounded-md hover:border-agro-primary hover:text-agro-primary transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                  <path d="M11 5a3 3 0 11-6 0 3 3 0 016 0zM2.046 15.253c-.058.468.172.92.57 1.1a10.956 10.956 0 004.884 1.14 10.956 10.956 0 004.884-1.14.75.75 0 00.57-1.1 7.494 7.494 0 00-10.907 0zM15.75 7.5a.75.75 0 00-1.5 0v2.25H12a.75.75 0 000 1.5h2.25v2.25a.75.75 0 001.5 0V11.25H18a.75.75 0 000-1.5h-2.25V7.5z" />
+                </svg>
+                Доступ
+              </button>
+            )}
+            {formId && <ExportMenu formId={formId} />}
+          </div>
         </header>
+
+        {showShare && formId && (
+          <ShareModal formId={formId} formName={formName} onClose={() => setShowShare(false)} />
+        )}
 
         {/* Tabs */}
         <div className="bg-white border-b border-neutral-200 px-6">

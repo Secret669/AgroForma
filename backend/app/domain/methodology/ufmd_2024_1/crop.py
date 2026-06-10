@@ -10,10 +10,11 @@ def _round(v: Decimal) -> Decimal:
 
 
 def calculate(inp: CropInput) -> CropResult:
-    # Revenue per hectare: yield (q/ha) * price (UAH/q) / 100 + by-product
+    # Revenue per hectare: yield (ц/га) × price (грн/ц) + subsidy
     revenue_per_ha = _round(
-        inp.yield_main_qha * inp.price_main / Decimal("100")
-        + inp.yield_by_product * inp.price_by_product / Decimal("100")
+        inp.yield_main_qha * inp.price_main
+        + inp.yield_by_product * inp.price_by_product
+        + inp.subsidy_ha
     )
     revenue = _round(revenue_per_ha * inp.area_ha)
 

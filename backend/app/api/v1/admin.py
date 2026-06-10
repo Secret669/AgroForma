@@ -1,5 +1,5 @@
 """Platform admin endpoints — require is_platform_admin flag."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -63,10 +63,15 @@ async def get_metrics(
     total_users = (await db.execute(select(func.count()).select_from(User).where(User.deleted_at.is_(None)))).scalar()
     total_orgs = (await db.execute(select(func.count()).select_from(Organization).where(Organization.deleted_at.is_(None)))).scalar()
     total_forms = (await db.execute(select(func.count()).select_from(Form).where(Form.deleted_at.is_(None)))).scalar()
-    since_30d = datetime.utcnow() - timedelta(days=30)
-    mau = (await db.execute(select(func.count()).select_from(User).where(User.last_login_at >= since_30d))).scalar()
-    since_1d = datetime.utcnow() - timedelta(days=1)
-    dau = (await db.execute(select(func.count()).select_from(User).where(User.last_login_at >= since_1d))).scalar()
+    now = datetime.now(UTC).replace(tzinfo=None)
+    since_30d = now - timedelta(days=30)
+    mau = (await db.execute(
+        select(func.count()).select_from(User).where(User.last_login_at >= since_30d, User.deleted_at.is_(None))
+    )).scalar()
+    since_1d = now - timedelta(days=1)
+    dau = (await db.execute(
+        select(func.count()).select_from(User).where(User.last_login_at >= since_1d, User.deleted_at.is_(None))
+    )).scalar()
     return {
         "total_users": total_users,
         "total_orgs": total_orgs,

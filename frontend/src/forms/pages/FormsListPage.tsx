@@ -29,13 +29,13 @@ export function FormsListPage() {
     queryFn: async () => {
       const params: Record<string, string> = { org_id: orgId! };
       if (module) params.module = module;
-      return (await apiClient.get<FormRow[]>("/forms", { params })).data;
+      return (await apiClient.get<FormRow[]>("/api/v1/forms", { params })).data;
     },
   });
 
   const create = useMutation({
     mutationFn: () =>
-      apiClient.post<FormRow>("/forms", { org_id: orgId, module: newModule, name: newName, year: newYear }),
+      apiClient.post<FormRow>("/api/v1/forms", { org_id: orgId, module: newModule, name: newName, year: newYear }),
     onSuccess: (res) => {
       setShowCreate(false);
       void qc.invalidateQueries({ queryKey: ["forms", orgId] });
@@ -44,7 +44,7 @@ export function FormsListPage() {
   });
 
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`/forms/${id}`),
+    mutationFn: (id: string) => apiClient.delete(`/api/v1/forms/${id}`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["forms", orgId] }),
   });
 

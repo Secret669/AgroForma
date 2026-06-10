@@ -6,6 +6,7 @@ interface User {
   email: string
   full_name: string
   totp_enabled: boolean
+  is_platform_admin: boolean
 }
 
 interface AuthContextValue {
@@ -25,27 +26,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   const fetchMe = useCallback(async (token: string) => {
-    try {
-      const res = await apiClient.get<User>('/api/v1/users/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      setUser(res.data)
-    } catch {
-      setUser(null)
-      setAccessToken(null)
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-    }
+    const res = await apiClient.get<User>('/api/v1/users/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    setUser(res.data)
   }, [])
 
   useEffect(() => {
     const token = localStorage.getItem('access_token')
     if (token) {
-      fetchMe(token).finally(() => setIsLoading(false))
+      fetchMe(token)
+        .catch(() => {
+          setUser(null)
+          setAccessToken(null)
+          localStorage.removeItem('access_token')
+          localStorage.removeItem('refresh_token')
+        })
+        .finally(() => setIsLoading(false))
     } else {
       setIsLoading(false)
     }
   }, [fetchMe])
+
+  useEffect(() => {
+    const handler = () => {
+      setUser(null)
+      setAccessToken(null)
+    }
+    window.addEventListener('auth:session-expired', handler)
+    return () => window.removeEventListener('auth:session-expired', handler)
+  }, [])
 
   const login = useCallback(async (email: string, password: string, totpCode?: string) => {
     const res = await apiClient.post<{ access_token: string; refresh_token: string; user_id: string }>(

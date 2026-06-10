@@ -1,8 +1,12 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.deps import get_current_user_id
 from app.infrastructure.db.session import get_db
+from app.infrastructure.mail.service import MailService
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
@@ -11,6 +15,7 @@ from app.schemas.auth import (
     RefreshRequest,
     RegisterRequest,
     UserOut,
+    VerifyEmailRequest,
 )
 from app.security.rate_limit import check_auth_rate_limit
 from app.services.auth_service import AuthService
@@ -22,12 +27,19 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def register(
     body: RegisterRequest,
     db: AsyncSession = Depends(get_db),
+    _: None = Depends(check_auth_rate_limit),
 ) -> dict[str, str]:
     svc = AuthService(db)
     try:
         user_id = await svc.register(body.email, body.password, body.full_name)
-        token = await svc.create_verification_token(user_id)
-        # TODO: send verification email via MailService
+        if settings.mail_configured and not settings.AUTO_VERIFY_EMAIL:
+            token = await svc.create_verification_token(user_id)
+            mail = MailService()
+            loop = asyncio.get_running_loop()
+            try:
+                await loop.run_in_executor(None, mail.send_verification_email, body.email, token)
+            except Exception:
+                pass  # Verification email sending failed; user can request resend later
         return {"user_id": user_id}
     except ValueError as e:
         msg = str(e)
@@ -38,10 +50,10 @@ async def register(
 
 @router.post("/verify-email")
 async def verify_email(
-    body: dict,
+    body: VerifyEmailRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    token = body.get("token", "")
+    token = body.token
     svc = AuthService(db)
     try:
         await svc.verify_email(token)

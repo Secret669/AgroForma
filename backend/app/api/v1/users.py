@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user_id
@@ -16,11 +16,14 @@ async def get_me(
 ) -> UserOut:
     repo = UserRepo(db)
     user = await repo.get_by_id(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Користувача не знайдено")
     return UserOut(
-        id=user.id,  # type: ignore[union-attr]
-        email=user.email,  # type: ignore[union-attr]
-        full_name=user.full_name,  # type: ignore[union-attr]
-        phone=user.phone,  # type: ignore[union-attr]
-        email_verified_at=str(user.email_verified_at) if user.email_verified_at else None,  # type: ignore[union-attr]
-        totp_enabled=user.totp_enabled,  # type: ignore[union-attr]
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        phone=user.phone,
+        email_verified_at=str(user.email_verified_at) if user.email_verified_at else None,
+        totp_enabled=user.totp_enabled,
+        is_platform_admin=user.is_platform_admin,
     )

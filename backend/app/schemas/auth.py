@@ -1,6 +1,6 @@
 import re
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 
 def _validate_password_complexity(v: str) -> str:
@@ -62,13 +62,21 @@ class PasswordSetRequest(BaseModel):
         return _validate_password_complexity(v)
 
 
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class AcceptInvitationRequest(BaseModel):
+    token: str
+
+
 class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     email: str
     full_name: str
     phone: str | None
     email_verified_at: str | None
     totp_enabled: bool
-
-    class Config:
-        from_attributes = True
+    is_platform_admin: bool = False

@@ -1,11 +1,12 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env['VITE_API_URL'] ?? 'http://localhost:8000'
+const BASE_URL = import.meta.env['VITE_API_URL'] ?? ''
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: false,
+  timeout: 30_000,
 })
 
 // Attach Bearer token
@@ -25,6 +26,8 @@ function processQueue(error: unknown, token: string | null) {
   failedQueue = []
 }
 
+export default apiClient
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -43,8 +46,7 @@ apiClient.interceptors.response.use(
       const refreshToken = localStorage.getItem('refresh_token')
       if (!refreshToken) {
         isRefreshing = false
-        localStorage.removeItem('access_token')
-        window.location.href = '/login'
+        // No existing session — let the caller handle the error (e.g. wrong credentials)
         return Promise.reject(error)
       }
       try {
@@ -59,7 +61,8 @@ apiClient.interceptors.response.use(
         processQueue(err, null)
         localStorage.removeItem('access_token')
         localStorage.removeItem('refresh_token')
-        window.location.href = '/login'
+        // Soft logout — AuthProvider listens and clears state; RequireAuth redirects
+        window.dispatchEvent(new CustomEvent('auth:session-expired'))
         return Promise.reject(err)
       } finally {
         isRefreshing = false

@@ -15,7 +15,7 @@ export function ExportMenu({ formId }: ExportMenuProps) {
     setLoading(format);
     setOpen(false);
     try {
-      const res = await apiClient.get(`/forms/${formId}/export/${format}`, {
+      const res = await apiClient.get(`/api/v1/forms/${formId}/export/${format}`, {
         responseType: "blob",
       });
       const mimeType =

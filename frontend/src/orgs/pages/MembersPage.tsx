@@ -22,12 +22,12 @@ export function MembersPage() {
 
   const { data } = useQuery({
     queryKey: ["org-members", orgId],
-    queryFn: async () => (await apiClient.get<Member[]>(`/orgs/${orgId}/members`)).data,
+    queryFn: async () => (await apiClient.get<Member[]>(`/api/v1/orgs/${orgId}/members`)).data,
   });
 
   const invite = useMutation({
     mutationFn: (body: { email: string; role: string }) =>
-      apiClient.post(`/orgs/${orgId}/invite`, body),
+      apiClient.post(`/api/v1/orgs/${orgId}/invite`, body),
     onSuccess: () => {
       setShowInvite(false);
       setInviteEmail("");

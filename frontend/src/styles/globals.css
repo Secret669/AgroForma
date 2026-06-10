@@ -1,15 +1,189 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --agro-primary: #2D6A2D;
-    --agro-secondary: #1B3A5C;
-    --agro-accent: #D4A017;
+    --color-primary-50:  #F0F7F2;
+    --color-primary-100: #DCEBE1;
+    --color-primary-200: #B7D6C1;
+    --color-primary-300: #88B89B;
+    --color-primary-400: #5A9974;
+    --color-primary-500: #387C57;
+    --color-primary-600: #1B5E37;
+    --color-primary-700: #154A2C;
+    --color-primary-800: #103821;
+    --color-primary-900: #0C2A19;
+
+    --color-accent-400: #D4A23F;
+    --color-accent-500: #C28A26;
+    --color-accent-700: #7C541A;
+
+    --color-neutral-25:  #FAFAF8;
+    --color-neutral-50:  #F5F4F0;
+    --color-neutral-100: #EDECE6;
+    --color-neutral-200: #DEDCD3;
+    --color-neutral-300: #C4C1B5;
+    --color-neutral-400: #9B988B;
+    --color-neutral-500: #74716A;
+    --color-neutral-600: #54524C;
+    --color-neutral-700: #3B3A35;
+    --color-neutral-800: #25241F;
+    --color-neutral-900: #16161A;
+
+    --color-sidebar-dark:       #0F1F17;
+    --color-sidebar-dark-hover: #163024;
+
+    --color-success-50:  #ECF7EF;
+    --color-success-100: #D2EBD7;
+    --color-success-500: #2E8B47;
+    --color-success-600: #1F6B36;
+
+    --color-danger-50:  #FCEEEC;
+    --color-danger-500: #C8412A;
+    --color-danger-600: #A4321F;
+
+    --color-info-50:  #EAF1FA;
+    --color-info-500: #2B6AB8;
+    --color-info-600: #1F518F;
+
+    --color-calc-bg:     #F0F7F3;
+    --color-calc-border: #DCEBE1;
+
+    --font-sans:    'Inter', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --shadow-card:   0 1px 2px rgba(22,30,24,0.04), 0 1px 1px rgba(22,30,24,0.03);
+    --shadow-hover:  0 4px 12px rgba(22,30,24,0.06), 0 2px 4px rgba(22,30,24,0.04);
+    --shadow-medium: 0 8px 24px rgba(22,30,24,0.08), 0 4px 8px rgba(22,30,24,0.04);
+    --shadow-strong: 0 20px 50px rgba(22,30,24,0.12), 0 8px 16px rgba(22,30,24,0.06);
+
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
   }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply text-neutral-900 bg-neutral-50;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--color-neutral-800);
+    background: var(--color-neutral-25);
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0;
+    color: var(--color-neutral-900);
+  }
+
+  p { margin: 0; }
+  button { font-family: inherit; }
+  input, select, textarea { font-family: inherit; color: inherit; }
+}
+
+@layer utilities {
+  /* numeric monospace for all number inputs */
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-feature-settings: "tnum";
+  }
+
+  /* calc row background */
+  .bg-calc {
+    background: var(--color-calc-bg);
+    border-color: var(--color-calc-border);
+  }
+
+  /* grain texture overlay */
+  .bg-grain {
+    background-color: var(--color-neutral-25);
+    background-image: radial-gradient(circle at 1px 1px, rgba(27,94,55,0.045) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  /* paper gradient for hero/landing sections */
+  .bg-paper {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(212,162,63,0.07), transparent 60%),
+      radial-gradient(1200px 600px at 110% 10%, rgba(27,94,55,0.06), transparent 60%),
+      #FAFAF8;
+  }
+
+  /* safe area bottom padding for mobile nav */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* ── Landscape-required overlay ─────────────────────────────────────────── */
+/* Hidden by default; shown only when phone is in portrait on narrow screens */
+
+@keyframes phone-rotate {
+  0%   { transform: rotate(0deg);  }
+  25%  { transform: rotate(0deg);  }
+  55%  { transform: rotate(90deg); }
+  80%  { transform: rotate(90deg); }
+  100% { transform: rotate(0deg);  }
+}
+
+.landscape-overlay {
+  display: none;
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .landscape-overlay {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 31, 23, 0.94);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    padding: 32px;
+    text-align: center;
+  }
+
+  .landscape-overlay__icon {
+    font-size: 64px;
+    line-height: 1;
+    animation: phone-rotate 2.4s ease-in-out infinite;
+    display: block;
+  }
+
+  .landscape-overlay__title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0;
+  }
+
+  .landscape-overlay__sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.5;
+    margin: 0;
   }
 }

@@ -30,10 +30,10 @@ def make_input(**kwargs: object) -> CropInput:
 def test_revenue_calculation() -> None:
     inp = make_input(yield_main_qha=Decimal("50"), price_main=Decimal("200"), area_ha=Decimal("100"))
     result = calculate(inp)
-    # revenue_per_ha = 50 * 200 / 100 = 100 UAH/ha
-    assert result.revenue_per_ha == Decimal("100.00")
-    # revenue = 100 * 100 = 10000
-    assert result.revenue == Decimal("10000.00")
+    # revenue_per_ha = 50 ц/га × 200 грн/ц = 10000 UAH/ha
+    assert result.revenue_per_ha == Decimal("10000.00")
+    # revenue = 10000 * 100 = 1000000
+    assert result.revenue == Decimal("1000000.00")
 
 
 def test_gross_margin_calculation() -> None:
@@ -54,7 +54,7 @@ def test_gross_margin_calculation() -> None:
     )
     result = calculate(inp)
     assert result.variable_costs_ha == Decimal("500.00")
-    assert result.gm_per_ha == Decimal("-400.00")  # 100 - 500
+    assert result.gm_per_ha == Decimal("9500.00")  # 10000 - 500
 
 
 def test_cascade_gm1_gm2_gm3_profit() -> None:
@@ -74,17 +74,17 @@ def test_cascade_gm1_gm2_gm3_profit() -> None:
         tax_ha=Decimal("20"),
     )
     result = calculate(inp)
-    # revenue_per_ha = 50 * 1000 / 100 = 500
-    # gm = 500 * 10 = 5000
-    assert result.gm == Decimal("5000.00")
-    # gm1 = 5000 - 200*10 = 3000
-    assert result.gm1 == Decimal("3000.00")
-    # gm2 = 3000 - 100*10 = 2000
-    assert result.gm2 == Decimal("2000.00")
-    # gm3 = 2000 - 50*10 = 1500
-    assert result.gm3 == Decimal("1500.00")
-    # profit = 1500 - 20*10 = 1300
-    assert result.profit == Decimal("1300.00")
+    # revenue_per_ha = 50 ц/га × 1000 грн/ц = 50000
+    # gm = 50000 * 10 = 500000
+    assert result.gm == Decimal("500000.00")
+    # gm1 = 500000 - 200*10 = 498000
+    assert result.gm1 == Decimal("498000.00")
+    # gm2 = 498000 - 100*10 = 497000
+    assert result.gm2 == Decimal("497000.00")
+    # gm3 = 497000 - 50*10 = 496500
+    assert result.gm3 == Decimal("496500.00")
+    # profit = 496500 - 20*10 = 496300
+    assert result.profit == Decimal("496300.00")
 
 
 def test_zero_area_raises() -> None:

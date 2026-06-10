@@ -14,7 +14,7 @@ export function AdminDashboard() {
   const { t } = useTranslation();
   const { data } = useQuery({
     queryKey: ["admin-metrics"],
-    queryFn: async () => (await apiClient.get<Metrics>("/admin/metrics")).data,
+    queryFn: async () => (await apiClient.get<Metrics>("/api/v1/admin/metrics")).data,
   });
 
   const cards = [

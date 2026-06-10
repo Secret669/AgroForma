@@ -15,7 +15,7 @@ export function AdminUsersPage() {
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-users"],
-    queryFn: async () => (await apiClient.get<UserRow[]>("/admin/users")).data,
+    queryFn: async () => (await apiClient.get<UserRow[]>("/api/v1/admin/users")).data,
   });
 
   return (

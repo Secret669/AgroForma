@@ -1,69 +1,46 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from pydantic import BaseModel, field_validator
+from app.schemas.form_bees import BeesInput, BeesResult
 
 _TWO = Decimal("0.01")
+_THOUSAND = Decimal("1000")
 
 
 def _r(v: Decimal) -> Decimal:
     return v.quantize(_TWO, rounding=ROUND_HALF_UP)
 
 
-class BeesInput(BaseModel):
-    hives_count: Decimal
-    honey_kg_per_hive: Decimal
-    honey_price_kg: Decimal
-    wax_kg_per_hive: Decimal = Decimal("0")
-    wax_price_kg: Decimal = Decimal("0")
-    pollen_kg_per_hive: Decimal = Decimal("0")
-    pollen_price_kg: Decimal = Decimal("0")
-    feed_cost_hive: Decimal = Decimal("0")
-    treatment_cost_hive: Decimal = Decimal("0")
-    other_variable_cost_hive: Decimal = Decimal("0")
-    labor_cost_hive: Decimal = Decimal("0")
-    depreciation_hive: Decimal = Decimal("0")
-    land_cost_hive: Decimal = Decimal("0")
-    tax_hive: Decimal = Decimal("0")
-    methodology_version: str = "ufmd-2024.1"
-
-    @field_validator("hives_count")
-    @classmethod
-    def must_be_positive(cls, v: Decimal) -> Decimal:
-        if v <= 0:
-            raise ValueError("hives_count must be positive")
-        return v
-
-    @field_validator("honey_price_kg")
-    @classmethod
-    def price_positive(cls, v: Decimal) -> Decimal:
-        if v <= 0:
-            raise ValueError("honey_price_kg must be positive")
-        return v
-
-
-class BeesResult(BeesInput):
-    honey_revenue: Decimal
-    wax_revenue: Decimal
-    pollen_revenue: Decimal
-    revenue: Decimal
-    variable_costs: Decimal
-    gm: Decimal
-    gm1: Decimal
-    gm2: Decimal
-    gm3: Decimal
-    profit: Decimal
-
-
 def calculate(inp: BeesInput) -> BeesResult:
-    n = inp.hives_count
-    honey_rev = _r(n * inp.honey_kg_per_hive * inp.honey_price_kg)
-    wax_rev = _r(n * inp.wax_kg_per_hive * inp.wax_price_kg)
-    pollen_rev = _r(n * inp.pollen_kg_per_hive * inp.pollen_price_kg)
-    revenue = _r(honey_rev + wax_rev + pollen_rev)
-    vc = _r((inp.feed_cost_hive + inp.treatment_cost_hive + inp.other_variable_cost_hive) * n)
+    n = inp.colonies_count
+    honey_revenue = _r(n * inp.honey_yield_kg_colony * inp.honey_price_kg)
+    wax_revenue = _r(n * inp.wax_yield_kg_colony * inp.wax_price_kg)
+    # propolis stored as grams/colony, price is per kg → convert g→kg
+    propolis_revenue = _r(n * (inp.propolis_yield_g_colony / _THOUSAND) * inp.propolis_price_kg)
+    swarm_revenue = _r(inp.swarms_sold * inp.swarm_price)
+    revenue = _r(honey_revenue + wax_revenue + propolis_revenue + swarm_revenue)
+
+    vc = _r(
+        (inp.sugar_cost_colony + inp.vet_cost_colony
+         + inp.packaging_cost_colony + inp.other_variable_cost_colony)
+        * n
+    )
     gm = _r(revenue - vc)
-    gm1 = _r(gm - inp.labor_cost_hive * n)
-    gm2 = _r(gm1 - inp.depreciation_hive * n)
-    gm3 = _r(gm2 - inp.land_cost_hive * n)
-    profit = _r(gm3 - inp.tax_hive * n)
-    return BeesResult(**inp.model_dump(), honey_revenue=honey_rev, wax_revenue=wax_rev, pollen_revenue=pollen_rev, revenue=revenue, variable_costs=vc, gm=gm, gm1=gm1, gm2=gm2, gm3=gm3, profit=profit)
+    gm1 = _r(gm - inp.labor_cost_colony * n)
+    gm2 = _r(gm1 - inp.depreciation_colony * n)
+    gm3 = _r(gm2 - inp.land_cost_colony * n)
+    profit = _r(gm3 - inp.tax_colony * n)
+
+    return BeesResult(
+        **inp.model_dump(),
+        honey_revenue=honey_revenue,
+        wax_revenue=wax_revenue,
+        propolis_revenue=propolis_revenue,
+        swarm_revenue=swarm_revenue,
+        revenue=revenue,
+        variable_costs=vc,
+        gm=gm,
+        gm1=gm1,
+        gm2=gm2,
+        gm3=gm3,
+        profit=profit,
+    )

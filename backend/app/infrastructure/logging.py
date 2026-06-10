@@ -1,13 +1,10 @@
 import logging
 import sys
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import structlog
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
 
 from app.config import settings
 
@@ -44,11 +41,32 @@ def configure_logging() -> None:
     )
 
 
-class CorrelationIdMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Response:
-        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+ASGIApp = Callable[..., Awaitable[None]]
+
+
+class CorrelationIdMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        raw_headers: list[tuple[bytes, bytes]] = scope.get("headers", [])
+        request_id = next(
+            (v.decode() for k, v in raw_headers if k.lower() == b"x-request-id"),
+            str(uuid.uuid4()),
+        )
+
         structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(request_id=request_id, path=str(request.url.path))
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = request_id
-        return response
+        structlog.contextvars.bind_contextvars(request_id=request_id, path=scope.get("path", "/"))
+
+        async def send_with_header(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                headers.append((b"x-request-id", request_id.encode()))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_header)

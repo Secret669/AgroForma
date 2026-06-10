@@ -14,7 +14,7 @@ export function AdminOrgsPage() {
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orgs"],
-    queryFn: async () => (await apiClient.get<OrgRow[]>("/admin/orgs")).data,
+    queryFn: async () => (await apiClient.get<OrgRow[]>("/api/v1/admin/orgs")).data,
   });
 
   return (

@@ -14,7 +14,7 @@ export function AcceptInvitationPage() {
   const [accepted, setAccepted] = useState(false);
 
   const accept = useMutation({
-    mutationFn: () => apiClient.post("/orgs/invitations/accept", { token }),
+    mutationFn: () => apiClient.post("/api/v1/orgs/invitations/accept", { token }),
     onSuccess: () => {
       setAccepted(true);
       setTimeout(() => navigate("/dashboard"), 2000);

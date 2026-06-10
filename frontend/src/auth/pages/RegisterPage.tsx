@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiClient } from '@/api/client'
+import { PasswordInput } from '@/auth/components/PasswordInput'
 
 const registerSchema = z.object({
   email: z.string().email('Невірний формат email'),
@@ -25,7 +26,6 @@ type RegisterForm = z.infer<typeof registerSchema>
 
 export function RegisterPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
@@ -68,7 +68,7 @@ export function RegisterPage() {
   return (
     <div className="min-h-screen flex">
       <div className="hidden md:flex w-1/2 bg-agro-primary flex-col justify-center px-16 text-white">
-        <h1 className="text-4xl font-bold mb-4">АгроФорма 2.0</h1>
+        <h1 className="text-4xl font-bold mb-4">АгроФорма</h1>
         <p className="text-xl opacity-90">
           Маржинальний дохід ваших полів.<br />
           Точно. Стандартно. Приватно.
@@ -94,13 +94,13 @@ export function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-neutral-700 mb-1">{t('auth.password')}</label>
-              <input {...register('password')} type="password" className="w-full border border-neutral-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agro-primary" />
+              <PasswordInput {...register('password')} autoComplete="new-password" />
               {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>}
             </div>
 
             <div>
               <label className="block text-sm font-medium text-neutral-700 mb-1">{t('auth.confirmPassword')}</label>
-              <input {...register('confirmPassword')} type="password" className="w-full border border-neutral-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agro-primary" />
+              <PasswordInput {...register('confirmPassword')} autoComplete="new-password" />
               {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>}
             </div>
 

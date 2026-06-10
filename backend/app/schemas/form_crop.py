@@ -10,6 +10,7 @@ class CropInput(BaseModel):
     price_main: Decimal
     yield_by_product: Decimal = Decimal("0")
     price_by_product: Decimal = Decimal("0")
+    subsidy_ha: Decimal = Decimal("0")
     seed_cost_ha: Decimal = Decimal("0")
     fertilizer_n_cost_ha: Decimal = Decimal("0")
     fertilizer_p_cost_ha: Decimal = Decimal("0")

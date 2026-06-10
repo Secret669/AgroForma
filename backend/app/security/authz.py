@@ -2,6 +2,7 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.deps import get_current_user_id
 from app.infrastructure.db.models.membership import Membership
 from app.infrastructure.db.session import get_db
 
@@ -29,7 +30,7 @@ async def check_role(
 def require_roles(*roles: str):  # type: ignore[return]
     async def dependency(
         org_id: str,
-        user_id: str = Depends(lambda: None),
+        user_id: str = Depends(get_current_user_id),
         db: AsyncSession = Depends(get_db),
     ) -> None:
         if not await check_role(user_id, org_id, list(roles), db):

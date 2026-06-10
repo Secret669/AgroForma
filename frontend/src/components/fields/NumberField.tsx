@@ -13,12 +13,6 @@ interface NumberFieldProps {
   name?: string
 }
 
-function formatForDisplay(raw: string): string {
-  const num = parseFloat(raw.replace(',', '.'))
-  if (isNaN(num)) return raw
-  return num.toLocaleString('uk-UA', { maximumFractionDigits: 4 })
-}
-
 function parseToApi(display: string): string {
   return display.replace(/\s/g, '').replace(',', '.')
 }

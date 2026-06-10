@@ -1,4 +1,4 @@
-# OWASP Top-10 Security Audit — АгроФорма 2.0
+﻿# OWASP Top-10 Security Audit — АгроФорма
 
 **Date:** 2026-05-14  
 **Auditor:** Claude Code (automated + manual review)  

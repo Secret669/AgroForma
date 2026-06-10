@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class OrgCreate(BaseModel):
@@ -15,6 +17,8 @@ class OrgUpdate(BaseModel):
 
 
 class OrgOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     slug: str
     name: str
@@ -22,13 +26,10 @@ class OrgOut(BaseModel):
     region: str | None
     org_form: str | None
 
-    class Config:
-        from_attributes = True
-
 
 class InviteRequest(BaseModel):
-    email: str
-    role: str
+    email: EmailStr
+    role: Literal["admin", "editor", "viewer", "student", "teacher"]
 
 
 class MemberOut(BaseModel):

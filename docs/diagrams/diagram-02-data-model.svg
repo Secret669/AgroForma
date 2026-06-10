@@ -1,296 +1,283 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 900" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
   <defs>
-    <marker id="er-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
     </marker>
-    <filter id="ershadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity="0.13"/>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.10"/>
     </filter>
   </defs>
 
-  <rect width="1300" height="900" fill="#f8fafc"/>
+  <rect width="1500" height="1000" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="650" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">АгроФорма 2.0 — Модель даних і доступу</text>
-  <text x="650" y="58" text-anchor="middle" font-size="12" fill="#64748b">Багаторівнева мультитенантна модель з PostgreSQL Row-Level Security</text>
+  <text x="750" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">АгроФорма — Модель даних (оновлено: farm_years architecture)</text>
+  <text x="750" y="54" text-anchor="middle" font-size="12" fill="#64748b">organizations → farms → farm_years → versions + 6 галузевих таблиць даних</text>
 
-  <!-- Legend -->
+  <!-- ── Legend ── -->
   <g font-size="11">
-    <rect x="40" y="78" width="220" height="62" rx="6" fill="#fff" stroke="#e2e8f0"/>
-    <text x="50" y="98" font-weight="700" fill="#0f172a">Кольори:</text>
-    <rect x="50" y="106" width="14" height="14" rx="2" fill="#dbeafe" stroke="#3b82f6"/>
-    <text x="72" y="118" fill="#1e293b">identity / auth</text>
-    <rect x="155" y="106" width="14" height="14" rx="2" fill="#dcfce7" stroke="#16a34a"/>
-    <text x="177" y="118" fill="#1e293b">tenancy</text>
-    <rect x="50" y="124" width="14" height="14" rx="2" fill="#fef3c7" stroke="#d97706"/>
-    <text x="72" y="136" fill="#1e293b">form domain</text>
-    <rect x="155" y="124" width="14" height="14" rx="2" fill="#fee2e2" stroke="#dc2626"/>
-    <text x="177" y="136" fill="#1e293b">audit/billing</text>
+    <rect x="30" y="70" width="260" height="80" rx="6" fill="#fff" stroke="#e2e8f0"/>
+    <text x="42" y="89" font-weight="700" fill="#0f172a">Кольори:</text>
+    <rect x="42" y="97" width="12" height="12" rx="2" fill="#dbeafe" stroke="#3b82f6"/>
+    <text x="60" y="108" fill="#1e293b">auth / identity</text>
+    <rect x="150" y="97" width="12" height="12" rx="2" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="168" y="108" fill="#1e293b">tenancy / orgs</text>
+    <rect x="42" y="117" width="12" height="12" rx="2" fill="#fef3c7" stroke="#d97706"/>
+    <text x="60" y="128" fill="#1e293b">farm domain (NEW)</text>
+    <rect x="150" y="117" width="12" height="12" rx="2" fill="#fce7f3" stroke="#db2777"/>
+    <text x="168" y="128" fill="#1e293b">module data</text>
+    <rect x="42" y="137" width="12" height="12" rx="2" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="60" y="148" fill="#1e293b">audit / consent</text>
   </g>
 
-  <!-- RLS callout -->
-  <g>
-    <rect x="970" y="78" width="290" height="62" rx="6" fill="#ecfdf5" stroke="#10b981"/>
-    <text x="985" y="100" font-size="12" font-weight="700" fill="#065f46">🔒 RLS-захист увімкнено на:</text>
-    <text x="985" y="118" font-size="11" fill="#065f46">farms, memberships, forms, form_versions, pdf_jobs</text>
-    <text x="985" y="133" font-size="10" fill="#047857" font-style="italic">default-deny на рівні БД</text>
+  <!-- ── USERS ── -->
+  <g filter="url(#sh)">
+    <rect x="30" y="175" width="200" height="105" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="130" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">users</text>
+    <line x1="30" y1="202" x2="230" y2="202" stroke="#3b82f6" stroke-width="1"/>
+    <text x="42" y="218" font-size="11" fill="#1e3a8a">🔑 id (PK, UUID)</text>
+    <text x="42" y="233" font-size="11" fill="#1e3a8a">email (UNIQUE)</text>
+    <text x="42" y="248" font-size="11" fill="#1e3a8a">password_hash</text>
+    <text x="42" y="263" font-size="11" fill="#1e3a8a">full_name, email_verified</text>
+    <text x="42" y="273" font-size="10" fill="#3b82f6" font-style="italic">totp_secret, is_active</text>
   </g>
 
-  <!-- ===== Entities ===== -->
-  <!-- Institution -->
-  <g filter="url(#ershadow)">
-    <rect x="40" y="170" width="240" height="160" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-    <rect x="40" y="170" width="240" height="32" rx="8" fill="#16a34a"/>
-    <text x="160" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Institution</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="52" y="220" font-weight="700">🔑 id (uuid)</text>
-      <text x="52" y="236">name</text>
-      <text x="52" y="252">kind  (university/agroholding/extension)</text>
-      <text x="52" y="268">country</text>
-      <text x="52" y="284">plan  (free/educational/enterprise)</text>
-      <text x="52" y="300">plan_expires_at</text>
-      <text x="52" y="316">settings (jsonb: SSO config, branding)</text>
-    </g>
+  <!-- ── ORGANIZATIONS ── -->
+  <g filter="url(#sh)">
+    <rect x="300" y="175" width="200" height="105" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="400" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">organizations</text>
+    <line x1="300" y1="202" x2="500" y2="202" stroke="#16a34a" stroke-width="1"/>
+    <text x="312" y="218" font-size="11" fill="#14532d">🔑 id (PK)</text>
+    <text x="312" y="233" font-size="11" fill="#14532d">name, region, org_form</text>
+    <text x="312" y="248" font-size="11" fill="#14532d">owner_id (FK→users)</text>
+    <text x="312" y="263" font-size="11" fill="#14532d">plan_type, created_at</text>
+    <text x="312" y="275" font-size="10" fill="#16a34a" font-style="italic">consent_accepted_at</text>
   </g>
 
-  <!-- User -->
-  <g filter="url(#ershadow)">
-    <rect x="350" y="170" width="240" height="220" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-    <rect x="350" y="170" width="240" height="32" rx="8" fill="#3b82f6"/>
-    <text x="470" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">User</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="362" y="220" font-weight="700">🔑 id (uuid)</text>
-      <text x="362" y="236">email (citext, unique)</text>
-      <text x="362" y="252">email_verified</text>
-      <text x="362" y="268">display_name</text>
-      <text x="362" y="284">locale (uk/en/de)</text>
-      <text x="362" y="300" font-style="italic" fill="#475569">└─ institution_id ↗</text>
-      <text x="362" y="316">status (active/disabled/deleted)</text>
-      <text x="362" y="332">plan (free/pro/pro_plus)</text>
-      <text x="362" y="348">mfa_enabled, mfa_secret (encrypted)</text>
-      <text x="362" y="364">last_login_at</text>
-      <text x="362" y="380">deleted_at (soft-delete)</text>
-    </g>
+  <!-- ── MEMBERSHIPS ── -->
+  <g filter="url(#sh)">
+    <rect x="300" y="320" width="200" height="80" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="400" y="341" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">memberships</text>
+    <line x1="300" y1="347" x2="500" y2="347" stroke="#16a34a" stroke-width="1"/>
+    <text x="312" y="363" font-size="11" fill="#14532d">org_id (FK), user_id (FK)</text>
+    <text x="312" y="378" font-size="11" fill="#14532d">role (owner/admin/member)</text>
+    <text x="312" y="393" font-size="10" fill="#16a34a" font-style="italic">UNIQUE(org_id, user_id)</text>
   </g>
 
-  <!-- AuthIdentity -->
-  <g filter="url(#ershadow)">
-    <rect x="660" y="170" width="220" height="160" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-    <rect x="660" y="170" width="220" height="32" rx="8" fill="#3b82f6"/>
-    <text x="770" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">AuthIdentity</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="672" y="220" font-weight="700">🔑 id (uuid)</text>
-      <text x="672" y="236" font-style="italic" fill="#475569">└─ user_id ↗</text>
-      <text x="672" y="252">provider  ('password' |</text>
-      <text x="672" y="266" font-size="10" fill="#475569">           'oidc:google' |</text>
-      <text x="672" y="280" font-size="10" fill="#475569">           'oidc:microsoft' | ...)</text>
-      <text x="672" y="296">provider_uid (OIDC subject)</text>
-      <text x="672" y="312">password_hash (argon2id)</text>
-    </g>
+  <!-- ── FARMS ── (NEW) -->
+  <g filter="url(#sh)">
+    <rect x="600" y="175" width="210" height="105" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="705" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">farms</text>
+    <text x="705" y="208" text-anchor="middle" font-size="9" fill="#b45309" font-style="italic">NEW</text>
+    <line x1="600" y1="212" x2="810" y2="212" stroke="#d97706" stroke-width="1"/>
+    <text x="612" y="228" font-size="11" fill="#78350f">🔑 id (PK, UUID)</text>
+    <text x="612" y="243" font-size="11" fill="#78350f">org_id (FK→organizations)</text>
+    <text x="612" y="258" font-size="11" fill="#78350f">name, region, org_form</text>
+    <text x="612" y="273" font-size="11" fill="#78350f">created_by (FK→users)</text>
+    <text x="612" y="275" font-size="10" fill="#d97706" font-style="italic">deleted_at (soft delete)</text>
   </g>
 
-  <!-- RefreshToken/EmailToken (compact) -->
-  <g filter="url(#ershadow)">
-    <rect x="930" y="170" width="220" height="160" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
-    <rect x="930" y="170" width="220" height="32" rx="8" fill="#3b82f6"/>
-    <text x="1040" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Tokens (refresh/email)</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="942" y="220" font-weight="700">refresh_tokens</text>
-      <text x="942" y="234" font-size="10">  rotated on each use</text>
-      <text x="942" y="248" font-size="10">  user_agent, ip, expires_at</text>
-      <text x="942" y="262" font-size="10">  revocation list (Redis)</text>
-      <text x="942" y="284" font-weight="700">email_tokens</text>
-      <text x="942" y="298" font-size="10">  kinds: verify, reset, magic_link</text>
-      <text x="942" y="312" font-size="10">  hashed sha256, single-use</text>
-    </g>
+  <!-- ── FARM_YEARS ── (NEW) -->
+  <g filter="url(#sh)">
+    <rect x="600" y="320" width="210" height="110" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="705" y="341" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">farm_years</text>
+    <text x="705" y="353" text-anchor="middle" font-size="9" fill="#b45309" font-style="italic">NEW</text>
+    <line x1="600" y1="357" x2="810" y2="357" stroke="#d97706" stroke-width="1"/>
+    <text x="612" y="373" font-size="11" fill="#78350f">🔑 id (PK, UUID)</text>
+    <text x="612" y="388" font-size="11" fill="#78350f">farm_id (FK→farms)</text>
+    <text x="612" y="403" font-size="11" fill="#78350f">year (SMALLINT)</text>
+    <text x="612" y="418" font-size="11" fill="#78350f">status (draft/final/archived)</text>
+    <text x="612" y="425" font-size="10" fill="#d97706" font-style="italic">UNIQUE(farm_id, year)</text>
   </g>
 
-  <!-- Membership -->
-  <g filter="url(#ershadow)">
-    <rect x="350" y="430" width="240" height="200" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-    <rect x="350" y="430" width="240" height="32" rx="8" fill="#16a34a"/>
-    <text x="470" y="451" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Membership</text>
-    <text x="470" y="465" text-anchor="middle" font-size="10" fill="#dcfce7" font-style="italic">ключ моделі доступу</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="362" y="488" font-weight="700">🔑 id (uuid)</text>
-      <text x="362" y="504" font-style="italic" fill="#475569">└─ user_id ↗ User</text>
-      <text x="362" y="520" font-style="italic" fill="#475569">└─ farm_id ↗ Farm</text>
-      <text x="362" y="540" font-weight="700" fill="#065f46">role:</text>
-      <text x="375" y="554" font-size="11">  owner / editor / viewer /</text>
-      <text x="375" y="568" font-size="11">  <tspan fill="#dc2626">auditor (time-limited)</tspan></text>
-      <text x="362" y="588">status: invited/active/revoked</text>
-      <text x="362" y="604">expires_at (mandatory for auditor)</text>
-      <text x="362" y="620">UNIQUE (user_id, farm_id)</text>
-    </g>
+  <!-- ── FARM_YEAR_VERSIONS ── -->
+  <g filter="url(#sh)">
+    <rect x="600" y="470" width="210" height="90" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="705" y="491" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">farm_year_versions</text>
+    <line x1="600" y1="497" x2="810" y2="497" stroke="#d97706" stroke-width="1"/>
+    <text x="612" y="513" font-size="11" fill="#78350f">🔑 id (PK)</text>
+    <text x="612" y="528" font-size="11" fill="#78350f">farm_year_id (FK)</text>
+    <text x="612" y="543" font-size="11" fill="#78350f">version_number, comment</text>
+    <text x="612" y="553" font-size="10" fill="#d97706" font-style="italic">validation_issues (JSON)</text>
   </g>
 
-  <!-- Farm -->
-  <g filter="url(#ershadow)">
-    <rect x="40" y="430" width="240" height="220" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-    <rect x="40" y="430" width="240" height="32" rx="8" fill="#16a34a"/>
-    <text x="160" y="451" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Farm  🔒 RLS</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="52" y="478" font-weight="700">🔑 id (uuid)</text>
-      <text x="52" y="494" font-style="italic" fill="#475569">└─ institution_id ↗ (nullable)</text>
-      <text x="52" y="510" font-style="italic" fill="#475569">└─ created_by ↗ User</text>
-      <text x="52" y="526">name</text>
-      <text x="52" y="542">kind (production/edu_sandbox)</text>
-      <text x="52" y="558">region, org_form, grow_system</text>
-      <text x="52" y="574">currency</text>
-      <text x="52" y="592" font-weight="700" fill="#065f46">aggregation_opt_in (default false)</text>
-      <text x="52" y="608">aggregation_opt_in_at</text>
-      <text x="52" y="624">archived_at, deleted_at</text>
-      <text x="52" y="640" font-size="10" fill="#475569" font-style="italic">soft-delete з 90-дн вікном</text>
-    </g>
+  <!-- ── FARM_YEAR_GENERAL ── -->
+  <g filter="url(#sh)">
+    <rect x="600" y="600" width="210" height="90" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="705" y="621" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">farm_year_general</text>
+    <line x1="600" y1="627" x2="810" y2="627" stroke="#d97706" stroke-width="1"/>
+    <text x="612" y="643" font-size="11" fill="#78350f">farm_year_id (PK/FK)</text>
+    <text x="612" y="658" font-size="11" fill="#78350f">total/arable/pasture_ha</text>
+    <text x="612" y="673" font-size="11" fill="#78350f">employees_full_time/seasonal</text>
+    <text x="612" y="683" font-size="10" fill="#d97706" font-style="italic">hromada, notes</text>
   </g>
 
-  <!-- Invitation -->
-  <g filter="url(#ershadow)">
-    <rect x="660" y="430" width="220" height="160" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
-    <rect x="660" y="430" width="220" height="32" rx="8" fill="#16a34a"/>
-    <text x="770" y="451" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Invitation</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="672" y="478" font-weight="700">🔑 id (uuid)</text>
-      <text x="672" y="494">token_hash (single-use)</text>
-      <text x="672" y="510" font-style="italic" fill="#475569">└─ farm_id ↗ Farm</text>
-      <text x="672" y="526">email (запрошуваний)</text>
-      <text x="672" y="542">role, auditor_expires_at</text>
-      <text x="672" y="558">expires_at (7 днів TTL)</text>
-      <text x="672" y="574">accepted_at / declined_at</text>
-    </g>
+  <!-- ── FARM_YEAR_SPECIALIZATIONS ── -->
+  <g filter="url(#sh)">
+    <rect x="600" y="730" width="210" height="80" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="705" y="751" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">farm_year_specializations</text>
+    <line x1="600" y1="757" x2="810" y2="757" stroke="#d97706" stroke-width="1"/>
+    <text x="612" y="773" font-size="11" fill="#78350f">farm_year_id (FK)</text>
+    <text x="612" y="788" font-size="11" fill="#78350f">module (crop/dairy/…)</text>
+    <text x="612" y="800" font-size="10" fill="#d97706" font-style="italic">is_active, sort_order</text>
   </g>
 
-  <!-- Form -->
-  <g filter="url(#ershadow)">
-    <rect x="40" y="700" width="280" height="180" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-    <rect x="40" y="700" width="280" height="32" rx="8" fill="#d97706"/>
-    <text x="180" y="721" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Form  🔒 RLS</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="52" y="748" font-weight="700">🔑 id (uuid)</text>
-      <text x="52" y="764" font-style="italic" fill="#475569">└─ farm_id ↗ Farm</text>
-      <text x="52" y="780" font-style="italic" fill="#475569">└─ method_version_id ↗</text>
-      <text x="52" y="796">module, name, year, region</text>
-      <text x="52" y="812">status (draft/in_progress/completed)</text>
-      <text x="52" y="828">data (jsonb · повна форма)</text>
-      <text x="52" y="844" font-weight="700">revenue_total, variable_costs,</text>
-      <text x="52" y="858" font-weight="700">margin_i/ii/iii, profit (numeric)</text>
-      <text x="52" y="872" font-size="10" fill="#475569" font-style="italic">↑ денорм для індексів і агрегатів</text>
-    </g>
+  <!-- ── MODULE DATA TABLES ── -->
+  <!-- crop_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="175" width="180" height="90" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_crop_data</text>
+    <line x1="880" y1="202" x2="1060" y2="202" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="218" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="232" font-size="10" fill="#831843">crop_name, area_ha</text>
+    <text x="892" y="246" font-size="10" fill="#831843">yield/price, costs_ha</text>
+    <text x="892" y="258" font-size="10" fill="#9d174d" font-style="italic">gm, gm1, gm2, gm3, profit</text>
   </g>
 
-  <!-- FormVersion -->
-  <g filter="url(#ershadow)">
-    <rect x="350" y="700" width="240" height="180" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-    <rect x="350" y="700" width="240" height="32" rx="8" fill="#d97706"/>
-    <text x="470" y="721" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">FormVersion</text>
-    <text x="470" y="735" text-anchor="middle" font-size="9" fill="#fffbeb">імутабельний снапшот</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="362" y="758" font-weight="700">🔑 id (uuid)</text>
-      <text x="362" y="774" font-style="italic" fill="#475569">└─ form_id ↗ Form</text>
-      <text x="362" y="790">version_no (1,2,3...)</text>
-      <text x="362" y="806">data_snapshot (jsonb)</text>
-      <text x="362" y="822">computed_snapshot (jsonb)</text>
-      <text x="362" y="838" font-style="italic" fill="#475569">└─ method_version_id ↗</text>
-      <text x="362" y="854">created_by, created_at</text>
-      <text x="362" y="870">reason (completed/unlock/...)</text>
-    </g>
+  <!-- dairy_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="285" width="180" height="90" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="306" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_dairy_data</text>
+    <line x1="880" y1="312" x2="1060" y2="312" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="328" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="342" font-size="10" fill="#831843">cows_count, milk_yield_kg</text>
+    <text x="892" y="356" font-size="10" fill="#831843">milk_price, feed/vet costs</text>
+    <text x="892" y="368" font-size="10" fill="#9d174d" font-style="italic">gm, gm1, gm2, gm3, profit</text>
   </g>
 
-  <!-- MethodVersion -->
-  <g filter="url(#ershadow)">
-    <rect x="660" y="700" width="220" height="180" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-    <rect x="660" y="700" width="220" height="32" rx="8" fill="#d97706"/>
-    <text x="770" y="721" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">MethodVersion</text>
-    <text x="770" y="735" text-anchor="middle" font-size="9" fill="#fffbeb">UFMD 2024, 2025...</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="672" y="758" font-weight="700">🔑 id (uuid)</text>
-      <text x="672" y="774">module (crop/dairy/...)</text>
-      <text x="672" y="790">version ('2024.1.0')</text>
-      <text x="672" y="806">source_doc (URL/ref)</text>
-      <text x="672" y="822">schema (jsonb: поля, типи,</text>
-      <text x="672" y="836" font-size="10">  constraints, tooltips)</text>
-      <text x="672" y="852">formulas (jsonb: розрахунки)</text>
-      <text x="672" y="868">released_at, deprecated_at</text>
-    </g>
+  <!-- bulls_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="395" width="180" height="85" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_bulls_data</text>
+    <line x1="880" y1="422" x2="1060" y2="422" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="438" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="452" font-size="10" fill="#831843">bulls_count, weight_kg</text>
+    <text x="892" y="466" font-size="10" fill="#831843">days_on_feed, beef_price</text>
+    <text x="892" y="473" font-size="10" fill="#9d174d" font-style="italic">total_gain_kg, gm, profit</text>
   </g>
 
-  <!-- AuditLog -->
-  <g filter="url(#ershadow)">
-    <rect x="930" y="430" width="330" height="200" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
-    <rect x="930" y="430" width="330" height="32" rx="8" fill="#dc2626"/>
-    <text x="1095" y="451" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">AuditLog  (append-only, partitioned)</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="942" y="478" font-weight="700">🔑 (id, timestamp)</text>
-      <text x="942" y="494">actor_user_id, actor_ip, actor_user_agent</text>
-      <text x="942" y="510">action ('farm.create', 'form.update',</text>
-      <text x="942" y="524" font-size="10" fill="#475569">         'auth.login', 'member.invite', ...)</text>
-      <text x="942" y="540">resource_type, resource_id</text>
-      <text x="942" y="556">before_state, after_state (jsonb)</text>
-      <text x="942" y="572">metadata (jsonb: reason, session_id)</text>
-      <text x="942" y="592" font-weight="700" fill="#991b1b">⇣ партиціювання помісячно (pg_partman)</text>
-      <text x="942" y="608" font-size="10" fill="#475569">7-річний retention; холодні партиції → S3</text>
-      <text x="942" y="624" font-size="10" fill="#475569">integrity-check (HMAC chain) — опційно</text>
-    </g>
+  <!-- swine_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="500" width="180" height="85" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="521" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_swine_data</text>
+    <line x1="880" y1="527" x2="1060" y2="527" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="543" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="557" font-size="10" fill="#831843">sows_count, piglets_per_sow</text>
+    <text x="892" y="571" font-size="10" fill="#831843">pork_price, feed_cost_sow</text>
+    <text x="892" y="578" font-size="10" fill="#9d174d" font-style="italic">gm, gm1, gm2, gm3, profit</text>
   </g>
 
-  <!-- Subscription/PDF job -->
-  <g filter="url(#ershadow)">
-    <rect x="930" y="700" width="330" height="180" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
-    <rect x="930" y="700" width="330" height="32" rx="8" fill="#dc2626"/>
-    <text x="1095" y="721" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Subscription · PdfJob</text>
-    <g font-size="11" fill="#0f172a">
-      <text x="942" y="748" font-weight="700">subscriptions</text>
-      <text x="942" y="762" font-size="10">  owner_type: user | institution</text>
-      <text x="942" y="776" font-size="10">  plan, status (trialing/active/past_due)</text>
-      <text x="942" y="790" font-size="10">  gateway (liqpay/fondy), period</text>
-      <text x="942" y="810" font-weight="700">pdf_jobs (async generation)</text>
-      <text x="942" y="824" font-size="10">  form_id, requested_by</text>
-      <text x="942" y="838" font-size="10">  status (queued/running/done/failed)</text>
-      <text x="942" y="852" font-size="10">  object_key (S3), expires_at (30d TTL)</text>
-      <text x="942" y="870" font-size="10" fill="#475569">  download_url видається presigned</text>
-    </g>
+  <!-- poultry_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="605" width="180" height="85" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="626" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_poultry_data</text>
+    <line x1="880" y1="632" x2="1060" y2="632" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="648" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="662" font-size="10" fill="#831843">birds_count, cycle_days</text>
+    <text x="892" y="676" font-size="10" fill="#831843">meat_price, eggs_per_hen</text>
+    <text x="892" y="683" font-size="10" fill="#9d174d" font-style="italic">gm, gm1, gm2, gm3, profit</text>
   </g>
 
-  <!-- Relationship lines -->
-  <g stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#er-arrow)">
-    <!-- User → Institution -->
-    <path d="M 350 250 L 280 250"/>
-    <text x="293" y="244" font-size="10" fill="#334155">N:1</text>
-    <!-- User → AuthIdentity -->
-    <path d="M 590 250 L 660 250"/>
-    <text x="610" y="244" font-size="10" fill="#334155">1:N</text>
-    <!-- User → Token -->
-    <path d="M 590 280 L 930 250"/>
-    <!-- User → Membership -->
-    <path d="M 470 390 L 470 430"/>
-    <text x="475" y="412" font-size="10" fill="#334155">1:N</text>
-    <!-- Membership → Farm -->
-    <path d="M 350 530 L 280 530"/>
-    <text x="290" y="524" font-size="10" fill="#334155">N:1</text>
-    <!-- Invitation → Farm -->
-    <path d="M 660 510 L 280 510"/>
-    <text x="450" y="504" font-size="10" fill="#334155">N:1</text>
-    <!-- Farm → Form -->
-    <path d="M 160 650 L 160 700"/>
-    <text x="165" y="680" font-size="10" fill="#334155">1:N</text>
-    <!-- Form → FormVersion -->
-    <path d="M 320 790 L 350 790"/>
-    <text x="325" y="784" font-size="10" fill="#334155">1:N</text>
-    <!-- Form → MethodVersion -->
-    <path d="M 320 770 L 660 770"/>
-    <text x="490" y="764" font-size="10" fill="#334155">N:1</text>
-    <!-- Form → PdfJob -->
-    <path d="M 320 730 L 930 730"/>
+  <!-- bees_data -->
+  <g filter="url(#sh)">
+    <rect x="880" y="710" width="180" height="90" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+    <text x="970" y="731" text-anchor="middle" font-size="12" font-weight="700" fill="#831843">farm_year_bees_data</text>
+    <line x1="880" y1="737" x2="1060" y2="737" stroke="#db2777" stroke-width="1"/>
+    <text x="892" y="753" font-size="10" fill="#831843">farm_year_id (PK/FK)</text>
+    <text x="892" y="767" font-size="10" fill="#831843">colonies_count, honey_yield</text>
+    <text x="892" y="781" font-size="10" fill="#831843">wax/propolis/swarm data</text>
+    <text x="892" y="793" font-size="10" fill="#9d174d" font-style="italic">gm, gm1, gm2, gm3, profit</text>
   </g>
 
-  <!-- Bottom legend -->
-  <g>
-    <rect x="40" y="78" width="220" height="62" rx="6" fill="#fff" stroke="#e2e8f0" opacity="0"/>
+  <!-- ── AUDIT ── -->
+  <g filter="url(#sh)">
+    <rect x="1120" y="175" width="195" height="90" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="1218" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">audit_log</text>
+    <line x1="1120" y1="202" x2="1315" y2="202" stroke="#dc2626" stroke-width="1"/>
+    <text x="1132" y="218" font-size="11" fill="#7f1d1d">🔑 id (PK)</text>
+    <text x="1132" y="233" font-size="11" fill="#7f1d1d">actor_id (FK→users)</text>
+    <text x="1132" y="248" font-size="11" fill="#7f1d1d">org_id, entity, action</text>
+    <text x="1132" y="258" font-size="10" fill="#dc2626" font-style="italic">before/after (JSON)</text>
   </g>
 
-  <!-- Footnote -->
-  <text x="650" y="888" text-anchor="middle" font-size="10" fill="#64748b" font-style="italic">
-    Прототип 2025 мав лише таблиці forms і cb_options без поняття користувача — це виправлено в моделі 2.0.
-  </text>
+  <!-- CONSENT_LOG -->
+  <g filter="url(#sh)">
+    <rect x="1120" y="285" width="195" height="80" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="1218" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">consent_log</text>
+    <line x1="1120" y1="312" x2="1315" y2="312" stroke="#dc2626" stroke-width="1"/>
+    <text x="1132" y="328" font-size="11" fill="#7f1d1d">user_id (FK)</text>
+    <text x="1132" y="343" font-size="11" fill="#7f1d1d">consent_type, version</text>
+    <text x="1132" y="353" font-size="10" fill="#dc2626" font-style="italic">accepted_at, ip_addr</text>
+  </g>
+
+  <!-- ── ARROWS ── -->
+  <!-- users → organizations (owner) -->
+  <line x1="230" y1="220" x2="300" y2="220" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <!-- users → memberships -->
+  <line x1="130" y1="280" x2="130" y2="360" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="130" y1="360" x2="300" y2="360" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <!-- organizations → memberships -->
+  <line x1="400" y1="280" x2="400" y2="320" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <!-- organizations → farms -->
+  <line x1="500" y1="228" x2="600" y2="228" stroke="#d97706" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- farms → farm_years -->
+  <line x1="705" y1="280" x2="705" y2="320" stroke="#d97706" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- farm_years → farm_year_versions -->
+  <line x1="705" y1="430" x2="705" y2="470" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <!-- farm_years → farm_year_general -->
+  <line x1="750" y1="430" x2="750" y2="600" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <!-- farm_years → farm_year_specializations -->
+  <line x1="705" y1="555" x2="705" y2="730" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- farm_years → module data (through right side) -->
+  <line x1="810" y1="375" x2="880" y2="220" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <line x1="810" y1="375" x2="880" y2="330" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <line x1="810" y1="375" x2="880" y2="440" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <line x1="810" y1="375" x2="880" y2="545" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <line x1="810" y1="375" x2="880" y2="650" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <line x1="810" y1="375" x2="880" y2="755" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+
+  <!-- users → audit_log -->
+  <line x1="230" y1="200" x2="1120" y2="215" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- ── Note boxes ── -->
+  <rect x="30" y="500" width="270" height="200" rx="8" fill="#fff" stroke="#e2e8f0"/>
+  <text x="42" y="522" font-size="12" font-weight="700" fill="#0f172a">CalcAdapter (сервіс)</text>
+  <text x="42" y="540" font-size="11" fill="#374151">Відображає поля ORM → Pydantic</text>
+  <text x="42" y="555" font-size="11" fill="#374151">Input для calc-engine:</text>
+  <text x="52" y="572" font-size="10" fill="#6b7280">• crop_to_input(FarmYearCropData)</text>
+  <text x="52" y="587" font-size="10" fill="#6b7280">• dairy_to_input(FarmYearDairyData)</text>
+  <text x="52" y="602" font-size="10" fill="#6b7280">• bulls_to_input(FarmYearBullsData)</text>
+  <text x="52" y="617" font-size="10" fill="#6b7280">• swine_to_input(FarmYearSwineData)</text>
+  <text x="52" y="632" font-size="10" fill="#6b7280">• poultry_to_input(FarmYearPoultryData)</text>
+  <text x="52" y="647" font-size="10" fill="#6b7280">• bees_to_input(FarmYearBeesData)</text>
+  <text x="42" y="668" font-size="10" fill="#d97706" font-style="italic">Calc-результати зберігаються назад</text>
+  <text x="42" y="681" font-size="10" fill="#d97706" font-style="italic">у gm/gm1/gm2/gm3/profit полях</text>
+  <text x="42" y="694" font-size="10" fill="#059669">✓ Виконується при кожному /save</text>
+
+  <rect x="30" y="720" width="270" height="90" rx="8" fill="#fff" stroke="#e2e8f0"/>
+  <text x="42" y="741" font-size="12" font-weight="700" fill="#0f172a">CrossModuleValidator</text>
+  <text x="42" y="757" font-size="11" fill="#374151">9 правил перехресної перевірки:</text>
+  <text x="52" y="772" font-size="10" fill="#6b7280">area ≤ arable, labour, depreciation,</text>
+  <text x="52" y="787" font-size="10" fill="#6b7280">byproduct price, livestock+crop,</text>
+  <text x="52" y="800" font-size="10" fill="#6b7280">zero price, plan limits, version match</text>
+
+  <!-- ── API layer note ── -->
+  <rect x="1120" y="400" width="350" height="200" rx="8" fill="#fff" stroke="#e2e8f0"/>
+  <text x="1132" y="422" font-size="12" font-weight="700" fill="#0f172a">REST API — farms/farm-years (Sprint 3)</text>
+  <text x="1132" y="440" font-size="10" fill="#374151">GET/POST   /orgs/{org_id}/farms</text>
+  <text x="1132" y="455" font-size="10" fill="#374151">GET/PATCH/DELETE /farms/{farm_id}</text>
+  <text x="1132" y="470" font-size="10" fill="#374151">GET/POST   /farms/{farm_id}/years</text>
+  <text x="1132" y="485" font-size="10" fill="#374151">POST       /farm-years/{id}/save</text>
+  <text x="1132" y="500" font-size="10" fill="#374151">POST       /farm-years/{id}/finalize|reopen</text>
+  <text x="1132" y="515" font-size="10" fill="#374151">GET/PUT    /farm-years/{id}/specializations</text>
+  <text x="1132" y="530" font-size="10" fill="#374151">GET        /farm-years/{id}/margin-summary</text>
+  <text x="1132" y="545" font-size="10" fill="#374151">GET        /farm-years/{id}/export/pdf|excel</text>
+  <text x="1132" y="560" font-size="10" fill="#374151">GET        /farms/{id}/years/compare</text>
+  <text x="1132" y="578" font-size="10" fill="#059669">✓ Auth: JWT http-only cookie</text>
+  <text x="1132" y="591" font-size="10" fill="#059669">✓ RLS: membership-based row isolation</text>
+
+  <!-- ── Version note ── -->
+  <text x="750" y="970" text-anchor="middle" font-size="11" fill="#94a3b8">Оновлено: Sprint 3-8 (2026-05-15). Архітектура: organizations→farms→farm_years→versions + 6 module data tables + CalcAdapter + CrossModuleValidator</text>
 </svg>

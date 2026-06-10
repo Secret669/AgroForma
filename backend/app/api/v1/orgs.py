@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import get_current_user_id
+from app.deps import get_current_user_id, get_current_user
 from app.infrastructure.db.models.audit_log import AuditLog
 from app.infrastructure.db.session import get_db
+from app.schemas.auth import AcceptInvitationRequest
 from app.schemas.org import InviteRequest, OrgCreate, OrgOut, OrgUpdate
 from app.services.org_service import OrgService
 
@@ -39,6 +40,8 @@ async def get_org(
     user_id: str = Depends(get_current_user_id),
 ) -> OrgOut:
     svc = OrgService(db)
+    if not await svc.get_user_role(org_id, user_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     org = await svc.get_org(org_id)
     if not org:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
@@ -53,6 +56,9 @@ async def update_org(
     user_id: str = Depends(get_current_user_id),
 ) -> OrgOut:
     svc = OrgService(db)
+    role = await svc.get_user_role(org_id, user_id)
+    if role not in ("admin", "owner"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     data = body.model_dump(exclude_none=True)
     org = await svc.update_org(org_id, user_id, **data)
     return OrgOut.model_validate(org)
@@ -65,6 +71,9 @@ async def delete_org(
     user_id: str = Depends(get_current_user_id),
 ) -> None:
     svc = OrgService(db)
+    role = await svc.get_user_role(org_id, user_id)
+    if role != "owner":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the owner can delete an organization")
     try:
         await svc.delete_org(org_id, user_id)
     except ValueError as e:
@@ -78,24 +87,53 @@ async def invite_member(
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
 ) -> dict:
+    import asyncio
+    from app.config import settings
+    from app.infrastructure.mail.service import MailService
     svc = OrgService(db)
+    role = await svc.get_user_role(org_id, user_id)
+    if role not in ("admin", "owner"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins and owners can invite members")
+    org = await svc.get_org(org_id)
+    if not org:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
     token = await svc.invite(org_id, user_id, body.email, body.role)
-    # TODO: send invitation email
+    if settings.mail_configured:
+        loop = asyncio.get_running_loop()
+        try:
+            await loop.run_in_executor(
+                None, MailService().send_invitation_email, body.email, org.name, token, body.role
+            )
+        except Exception:
+            pass
     return {"status": "invited", "email": body.email}
 
 
 @router.post("/invitations/accept")
 async def accept_invitation(
-    body: dict,
+    body: AcceptInvitationRequest,
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
 ) -> dict:
     svc = OrgService(db)
     try:
-        await svc.accept_invitation(body.get("token", ""), user_id)
+        await svc.accept_invitation(body.token, user_id)
         return {"status": "accepted"}
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.get("/{org_id}/my-role")
+async def get_my_role(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+) -> dict:
+    svc = OrgService(db)
+    if current_user.is_platform_admin:
+        return {"role": "platform_admin"}
+    role = await svc.get_user_role(org_id, current_user.id)
+    return {"role": role}
 
 
 @router.get("/{org_id}/audit-log")
@@ -104,12 +142,13 @@ async def get_audit_log(
     limit: int = Query(50, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(get_current_user_id),
+    current_user=Depends(get_current_user),
 ) -> list[dict]:
     svc = OrgService(db)
-    role = await svc.get_user_role(org_id, user_id)
-    if role not in ("owner", "admin"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    if not current_user.is_platform_admin:
+        role = await svc.get_user_role(org_id, current_user.id)
+        if role not in ("owner", "admin"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     q = (
         select(AuditLog)
         .where(AuditLog.org_id == org_id)

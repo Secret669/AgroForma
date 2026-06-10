@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
   <defs>
     <linearGradient id="gradPlatform" x1="0" y1="0" x2="0" y2="1">
@@ -25,7 +25,7 @@
   <rect width="1200" height="820" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">АгроФорма 2.0 — Контекстна архітектура (C4 Level 1)</text>
+  <text x="600" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">АгроФорма — Контекстна архітектура (C4 Level 1)</text>
   <text x="600" y="62" text-anchor="middle" font-size="13" fill="#64748b">Зовнішні актори · Платформа · Зовнішні сервіси · Дата-споживач</text>
 
   <!-- Actors row -->

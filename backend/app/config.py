@@ -1,4 +1,4 @@
-from pydantic import EmailStr
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,9 +47,25 @@ class Settings(BaseSettings):
     # Sentry
     SENTRY_DSN: str = ""
 
+    # Dev convenience: auto-verify email on registration when no real mail server
+    AUTO_VERIFY_EMAIL: bool = False
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        if self.ENVIRONMENT == "production":
+            if self.JWT_SECRET == "change-me":
+                raise ValueError("JWT_SECRET must be set to a secure value in production")
+            if not self.ENCRYPTION_KEY:
+                raise ValueError("ENCRYPTION_KEY must be set in production")
+        return self
+
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def mail_configured(self) -> bool:
+        return bool(self.MAIL_USERNAME) or self.MAIL_HOSTNAME not in ("localhost", "127.0.0.1")
 
 
 settings = Settings()

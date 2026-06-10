@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { PasswordInput } from '@/auth/components/PasswordInput'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useNavigate, Link } from 'react-router-dom'
@@ -44,7 +45,7 @@ export function LoginPage() {
     <div className="min-h-screen flex">
       {/* Sidebar */}
       <div className="hidden md:flex w-1/2 bg-agro-primary flex-col justify-center px-16 text-white">
-        <h1 className="text-4xl font-bold mb-4">АгроФорма 2.0</h1>
+        <h1 className="text-4xl font-bold mb-4">АгроФорма</h1>
         <p className="text-xl opacity-90 leading-relaxed">
           Маржинальний дохід ваших полів.<br />
           Точно. Стандартно. Приватно.
@@ -74,12 +75,7 @@ export function LoginPage() {
               <label className="block text-sm font-medium text-neutral-700 mb-1">
                 {t('auth.password')}
               </label>
-              <input
-                {...register('password')}
-                type="password"
-                autoComplete="current-password"
-                className="w-full border border-neutral-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agro-primary focus:border-transparent"
-              />
+              <PasswordInput {...register('password')} autoComplete="current-password" />
               {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>}
             </div>
 
@@ -114,7 +110,7 @@ export function LoginPage() {
           </form>
 
           <div className="mt-6 flex items-center justify-between text-sm text-neutral-600">
-            <Link to="/reset-password" className="hover:text-agro-primary">
+            <Link to="/forgot-password" className="hover:text-agro-primary">
               {t('auth.forgotPassword')}
             </Link>
             <Link to="/register" className="hover:text-agro-primary font-medium">

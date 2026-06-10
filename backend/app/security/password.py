@@ -1,19 +1,22 @@
 import hashlib
 
+import bcrypt
 import httpx
-from passlib.context import CryptContext
 
 from app.config import settings
 
-_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=settings.BCRYPT_ROUNDS)
-
 
 def hash_password(plain: str) -> str:
-    return _pwd_context.hash(plain)
+    rounds = settings.BCRYPT_ROUNDS
+    salt = bcrypt.gensalt(rounds=rounds)
+    return bcrypt.hashpw(plain.encode("utf-8"), salt).decode("utf-8")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return _pwd_context.verify(plain, hashed)
+    try:
+        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
+        return False
 
 
 async def is_password_pwned(plain: str) -> bool:

@@ -1,14 +1,39 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="АгроФорма — розрахунок маржинального доходу для сільгосппідприємств" />
-    <title>АгроФорма 2.0</title>
+    <title>АгроФорма</title>
+
+    <!-- Open Graph / Telegram / Facebook -->
+    <meta property="og:type"        content="website" />
+    <meta property="og:url"         content="https://agro-forma.pp.ua/" />
+    <meta property="og:site_name"   content="АгроФорма" />
+    <meta property="og:title"       content="АгроФорма" />
+    <meta property="og:description" content="Розрахунок маржинального доходу для сільгосппідприємств — онлайн, за методикою UFMD/DAAD 2024" />
+    <meta property="og:image"       content="https://agro-forma.pp.ua/og-image.png" />
+    <meta property="og:image:width"  content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card"        content="summary_large_image" />
+    <meta name="twitter:title"       content="АгроФорма" />
+    <meta name="twitter:description" content="Розрахунок маржинального доходу для сільгосппідприємств — онлайн, за методикою UFMD/DAAD 2024" />
+    <meta name="twitter:image"       content="https://agro-forma.pp.ua/og-image.png" />
+    <link rel="preconnect" href="https://plausible.io" />
+    <script defer data-domain="agro-forma.pp.ua" src="https://plausible.io/js/script.js"></script>
+    <script defer src="/registerSW.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f9fafb">
+        <div style="width:36px;height:36px;border-radius:50%;border:3px solid #e5e7eb;border-top-color:#16a34a;animation:spin .8s linear infinite"></div>
+      </div>
+    </div>
+    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

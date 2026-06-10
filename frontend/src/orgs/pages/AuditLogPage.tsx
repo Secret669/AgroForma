@@ -26,7 +26,7 @@ export function AuditLogPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["audit-log", orgId, offset],
     queryFn: async () => {
-      const res = await apiClient.get<AuditEntry[]>(`/orgs/${orgId}/audit-log`, {
+      const res = await apiClient.get<AuditEntry[]>(`/api/v1/orgs/${orgId}/audit-log`, {
         params: { limit, offset },
       });
       return res.data;

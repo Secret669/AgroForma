@@ -1,4 +1,4 @@
-# АгроФорма 2.0 — повна специфікація проєкту
+﻿# АгроФорма — повна специфікація проєкту
 
 > **Бізнес-план, архітектура, технічна специфікація і дорожня карта**
 > Версія документа: 1.0 (2026-05-13)
@@ -11,7 +11,7 @@
 
 Цей документ — не маркетинг і не звіт. Це інженерна специфікація, по якій можна сісти і розробити продукт. Він написаний у припущенні, що читач (ти, або інший розробник у команді, або науковий керівник, або інвестор) має базову технічну грамотність, але не знає попередньої історії проєкту.
 
-Документ описує **АгроФорму 2.0** — повну переробку прототипу `agroforma.ndev.online`, який було створено під ІТ-Марафон і який має ряд критичних архітектурних проблем (детально в розділі 3). АгроФорма 2.0 зберігає головний козир прототипу — точну реалізацію офіційної методології UFMD/DAAD 2024 — але переробляє все навколо: модель даних, безпеку, авторизацію, бекенд, монетизацію.
+Документ описує **АгроФорму 2.0** — повну переробку прототипу `agroforma.ndev.online`, який було створено під ІТ-Марафон і який має ряд критичних архітектурних проблем (детально в розділі 3). АгроФорма зберігає головний козир прототипу — точну реалізацію офіційної методології UFMD/DAAD 2024 — але переробляє все навколо: модель даних, безпеку, авторизацію, бекенд, монетизацію.
 
 Структура документа:
 
@@ -30,9 +30,9 @@
 
 **АгроФорма** — українська SaaS-платформа для розрахунку маржинального доходу сільськогосподарських підприємств за офіційною методологією UFMD/DAAD/Weihenstephan-Triesdorf 2024. Працює як веб-додаток (PWA) і мобільний клієнт, підтримує 6 виробничих галузей (рослинництво, молочна ВРХ, відгодівля ВРХ, відгодівля свиней, птахівництво, бджільництво).
 
-**Ключова відмінність від конкурентів (Soft.Farm, BAS АГРО ERP, Excel-зошити UFMD):** АгроФорма єдина, хто реалізує саме методологію UFMD точно, з PDF-експортом за стандартним зразком, і одночасно вирішує задачу приватності даних — фермер впевнено вводить чутливі цифри, бо контролює, хто їх бачить.
+**Ключова архітектурна відмінність від конкурентів:** дані організовані за принципом **«одне господарство → один звітний рік → єдиний workspace з вкладками»**. Фермер вводить усі галузі свого господарства в одному документі-«річному звіті», перемикаючись між вкладками (Загальна інформація, Рослинництво, Молочна ВРХ тощо). Підсумкова вкладка «Маржинальний дохід» агрегує всі галузі, що дає повну картину підприємства. При цьому фермер контролює приватність кожного запису — система реалізує RLS-фільтр і дає кожній організації власний ізольований простір даних.
 
-**Стан на 2026-05:** робочий прототип з 5 модулями, розгорнутий на VDS, ~3700 рядків коду. Проблеми: відсутня авторизація, всі форми у спільному просторі, схема даних на клієнті, немає аудиту. Документ описує перехід до версії 2.0, яка ці проблеми вирішує і додає бізнес-модель.
+**Стан на 2026-05:** повнофункціональний MVP з авторизацією (JWT + cookie, 2FA, email-підтвердження), 6 виробничими модулями, PDF-експортом, PWA-підтримкою. Наступний крок — перехід від моделі «один модуль = одна форма» до нової моделі «одне господарство × один рік = workplace з вкладками» (B-42..B-69, F-26..F-34).
 
 **Бізнес-модель — гібридна, три канали:**
 
@@ -336,13 +336,22 @@
   - **teacher** (спецроль для ЗВО) — бачить форми всіх студентів своєї групи, коментує, виставляє оцінки.
 - Запрошення в організацію через email-посилання.
 
-#### Форми (CRUD)
-- 6 модулів (як у прототипі): crop, dairy, bulls, swine, poultry, bees.
-- Створення нової форми → вибір модуля → заповнення.
-- Авто-збереження при перемиканні вкладок (як у прототипі).
-- Список форм організації з фільтром по модулю, року, статусу (draft/final).
-- Версіонування: кожне збереження = нова версія, попередні зберігаються для аудиту.
-- "Закрити рік" — позначити форму як final, після цього зміни тільки через "перевідкриття" з аудит-логом.
+#### Господарства та річні звіти (замість «форм по модулях»)
+
+Нова модель: **organization → farms → farm_years → farm_year_versions**.
+
+- Організація може мати кілька **господарств** (`farms`): "Ферма «Зелений луг»", "Орендований масив №2" тощо.
+- Кожне господарство має **річні звіти** (`farm_years`): 2023, 2024, 2025.
+- Кожен річний звіт — це єдиний workspace зі вкладками:
+  - **Загальна інформація** (назва, регіон, угіддя, ОТГ) — завжди видима.
+  - **Рослинництво / Молочна ВРХ / Бички / Свині / Птахівництво / Бджільництво** — відображаються тільки ті вкладки, які вибрані у «Загальній інформації» як активні спеціалізації.
+  - **Маржинальний дохід** — підсумкова вкладка, тільки для читання; агрегує МД по всіх активних галузях.
+  - **Аналіз і звіт** — коментарі, порівняння з попереднім роком, кнопка PDF/Excel-експорту.
+- **Авто-збереження** з дебаунсом 1 с. При кожному збереженні → нова `farm_year_version` (версіонування для аудиту).
+- **«Закрити рік»** — позначити `farm_year.status = final`; після цього зміни тільки через «Перевідкрити» з записом в audit_log.
+- **CrossModuleValidator** (детально — розділ 11.6) перевіряє перехресні обмеження між вкладками: сума орних земель, баланс робочої сили, подвійне списання амортизації тощо.
+- Список господарств організації з можливістю швидкого переходу до будь-якого року.
+- М'яке видалення спеціалізації: якщо галузь прибирають з «Загальної інформації», її дані **не видаляються** — позначаються `is_active = false` і зберігаються в БД.
 
 #### Розрахунки
 - Calculation engine на бекенді (Python). Клієнт показує live-preview, але остаточні цифри з сервера.
@@ -424,7 +433,7 @@
 
 ## 9. Модель даних (нормалізована, з RLS)
 
-Це найважливіший розділ для відповіді на твоє питання про приватність. Замість одного `forms` з opaque JSON у v2.0 — повна реляційна модель.
+Це найважливіший розділ. Нова модель даних організована за принципом **«організація → господарство → річний звіт → версія»**. Стара модель `forms` (один модуль — одна форма) замінюється ієрархією `farms → farm_years → farm_year_versions` з вкладками замість окремих форм.
 
 ### 9.1. Загальна ER-структура (огляд)
 
@@ -433,25 +442,31 @@ users (1) ───< (N) memberships (N) >─── (1) organizations
                                               │
                                               │ (1)
                                               ▼
-                                          (N) forms
+                                          (N) farms              ← НОВА таблиця
                                               │
                                               │ (1)
                                               ▼
-                                          (N) form_versions
+                                          (N) farm_years         ← НОВА таблиця
                                               │
-                                              ▼
-                                  ┌───────────┴───────────┐
-                                  │                       │
-                              crop_data              dairy_data, bulls_data,
-                                                     swine_data, poultry_data,
-                                                     bees_data, bees_quality
+                                         ┌────┴────────────────────────────────┐
+                                         │                                     │
+                                         ▼                                     ▼
+                                 (N) farm_year_versions          farm_year_general (1:1)
+                                                                 farm_year_specializations (1:N)
+                                                                 farm_year_crop_data
+                                                                 farm_year_dairy_data
+                                                                 farm_year_bulls_data
+                                                                 farm_year_swine_data
+                                                                 farm_year_poultry_data
+                                                                 farm_year_bees_data
+                                                                 bees_quality
 
 users (1) ───< (N) audit_log
 users (1) ───< (N) sessions
 users (1) ───< (N) refresh_tokens
 organizations (1) ───< (N) invitations
-forms (1) ───< (N) comments (для викладач-студент)
-forms (1) ───< (N) attachments (PDF, фото накладних)
+farm_years (1) ───< (N) comments (для викладач-студент)
+farm_years (1) ───< (N) attachments (PDF, фото накладних)
 ```
 
 ### 9.2. Основні таблиці (стисло)
@@ -483,35 +498,61 @@ forms (1) ───< (N) attachments (PDF, фото накладних)
 - `org_id` (FK → organizations)
 - `role` (enum: owner, admin, editor, viewer, student, teacher)
 - `joined_at`, `invited_by` (FK → users, nullable)
-- UNIQUE (user_id, org_id) — користувач у одній організації має одну роль
+- UNIQUE (user_id, org_id)
 
-**forms** (мета-дані форми)
+**farms** ← НОВА ТАБЛИЦЯ
 - `id` (UUID, PK)
 - `org_id` (FK → organizations, NOT NULL) — **головний фільтр приватності**
+- `name` (varchar 255) — "Ферма Зелений луг"
+- `region` (varchar 100) — успадковує з org, але можна перевизначити
+- `org_form` (varchar 100) — ФОП/TOV/ФГ тощо
 - `created_by` (FK → users)
-- `module` (enum: crop, dairy, bulls, swine, poultry, bees)
-- `name` (varchar 255)
-- `year` (smallint, для агрегатів)
-- `region` (varchar 100, успадковує з організації, але можна перевизначити)
-- `status` (enum: draft, final, archived)
-- `methodology_version` (varchar 20, напр. "ufmd-2024.1")
-- `current_version_id` (FK → form_versions, nullable до першого save)
 - `created_at`, `updated_at`, `deleted_at`
 
-**form_versions** (історія усіх збережень)
+**farm_years** ← НОВА ТАБЛИЦЯ (замість `forms`)
 - `id` (UUID, PK)
-- `form_id` (FK → forms)
+- `farm_id` (FK → farms, NOT NULL)
+- `year` (smallint, NOT NULL) — звітний рік: 2024, 2025…
+- `status` (enum: draft, final, archived)
+- `methodology_version` (varchar 20, напр. "ufmd-2024.1")
+- `current_version_id` (FK → farm_year_versions, nullable до першого save)
+- `created_by` (FK → users)
+- `created_at`, `updated_at`, `deleted_at`
+- UNIQUE (farm_id, year) — одне господарство має один звіт на рік
+
+**farm_year_versions** ← НОВА ТАБЛИЦЯ (замість `form_versions`)
+- `id` (UUID, PK)
+- `farm_year_id` (FK → farm_years)
 - `version_number` (int, починаючи з 1)
 - `created_by` (FK → users)
 - `created_at`
-- `comment` (varchar 500, опційний user-comment до версії)
+- `comment` (varchar 500, опційний)
+- `validation_issues` (JSON, nullable) — результат CrossModuleValidator
 
-**crop_data** (приклад для одного модуля — рослинництво)
-- `version_id` (PK, FK → form_versions)
-- `area_ha` (decimal 10,2) — площа, га
-- `yield_main_qha` (decimal 10,2) — врожайність основної продукції, ц/га
-- `yield_byprod_qha` (decimal 10,2, nullable) — побічної
-- `price_main` (decimal 12,2) — ціна основної, грн/т (зашифровано на app-рівні)
+**farm_year_general** ← НОВА ТАБЛИЦЯ (вкладка «Загальна інформація»)
+- `farm_year_id` (PK, FK → farm_years, 1:1)
+- `total_land_ha` (decimal 10,2) — загальна земельна площа
+- `arable_land_ha` (decimal 10,2) — рілля
+- `pasture_ha` (decimal 10,2, nullable)
+- `hromada` (varchar 200, nullable) — назва ОТГ
+- `employees_full_time` (int, nullable)
+- `employees_seasonal` (int, nullable)
+- `notes` (text, nullable)
+
+**farm_year_specializations** ← НОВА ТАБЛИЦЯ (активні вкладки)
+- `id` (UUID, PK)
+- `farm_year_id` (FK → farm_years)
+- `module` (enum: crop, dairy, bulls, swine, poultry, bees)
+- `is_active` (boolean, default true) — м'яке приховування без видалення даних
+- `sort_order` (smallint)
+- UNIQUE (farm_year_id, module)
+
+**farm_year_crop_data** (приклад галузевої таблиці — рослинництво)
+- `farm_year_id` (PK, FK → farm_years, 1:1 на активну версію)
+- `area_ha` (decimal 10,2)
+- `yield_main_qha` (decimal 10,2)
+- `yield_byprod_qha` (decimal 10,2, nullable)
+- `price_main` (decimal 12,2) — зашифровано на app-рівні
 - `price_byprod` (decimal 12,2, nullable)
 - `subsidies` (decimal 12,2, nullable)
 - `seed_cost` (decimal 12,2)
@@ -521,57 +562,36 @@ forms (1) ───< (N) attachments (PDF, фото накладних)
 - `mechanization_cost` (decimal 12,2)
 - `labor_hours` (decimal 8,1), `labor_rate` (decimal 8,2)
 - `land_rent` (decimal 12,2)
-- ... (всі поля з прототипу, але типізовано)
-- розраховані: `revenue`, `variable_cost`, `gross_margin`, `gm1`, `gm2`, `gm3`, `profit` — зберігаються після обчислення, щоб не перераховувати при кожному запиті
+- розраховані: `revenue`, `variable_cost`, `gross_margin`, `gm1`, `gm2`, `gm3`, `profit`
 
-Аналогічно для `dairy_data`, `bulls_data`, `swine_data`, `poultry_data`, `bees_data`, плюс `bees_quality` для контролю якості меду.
+Аналогічно: `farm_year_dairy_data`, `farm_year_bulls_data`, `farm_year_swine_data`, `farm_year_poultry_data`, `farm_year_bees_data`, плюс `bees_quality` (зв'язана з `farm_year_bees_data`).
 
 **audit_log**
 - `id` (BIGINT PK auto)
-- `user_id` (FK, nullable — буває системний)
+- `user_id` (FK, nullable)
 - `org_id` (FK, nullable)
-- `action` (varchar 50: create_form, update_form, delete_form, login, etc.)
+- `action` (varchar 50: create_farm, update_farm_year, finalize_year, reopen_year, login, etc.)
 - `entity_type` (varchar 30), `entity_id` (UUID)
 - `before_data` (JSON, nullable)
 - `after_data` (JSON, nullable)
-- `ip_address` (varchar 45 — IPv6 capable)
+- `ip_address` (varchar 45)
 - `user_agent` (varchar 500)
 - `created_at` (datetime, indexed)
 - INDEX (user_id), INDEX (org_id, created_at), INDEX (entity_id)
 
-**invitations**
-- `id` (UUID PK)
-- `org_id` (FK)
-- `email` (varchar 255)
-- `role` (enum, як у memberships)
-- `token` (varchar 255, unique, hashed)
-- `invited_by` (FK → users)
-- `expires_at`, `accepted_at` (nullable), `created_at`
-
-**sessions** (для cookie-based або refresh-token flow)
-- `id` (UUID PK)
-- `user_id` (FK)
-- `refresh_token_hash` (varchar 255)
-- `ip_address`, `user_agent`
-- `expires_at`, `revoked_at` (nullable), `created_at`, `last_used_at`
-
-**consent_log** (для GDPR / Закону про захист персональних даних)
-- `id` (UUID PK)
-- `user_id` (FK)
-- `consent_type` (enum: terms_of_service, privacy_policy, data_aggregation, marketing)
-- `version` (varchar 20, версія документа)
-- `granted_at` (datetime), `revoked_at` (nullable)
-- `ip_address`
+**invitations**, **sessions**, **consent_log** — без змін відносно попередньої версії.
 
 ### 9.3. Захист приватності на рівні БД (RLS-pattern)
 
-Оскільки MySQL не має нативного Row-Level Security як у Postgres, реалізуємо **application-level RLS** через mandatory query filter:
-
-1. Кожен запит на `forms`, `form_versions`, `*_data` обов'язково проходить через сервісний шар `FormService.list_for_user(user_id)`, який підставляє `WHERE org_id IN (SELECT org_id FROM memberships WHERE user_id = ?)`.
-2. Прямий SQL до цих таблиць заборонено в код-стайл-гайді (linter-правило).
-3. Інтеграційні тести перевіряють, що фермер А не може отримати форму фермера Б навіть з валідним JWT-токеном.
-
-**Альтернативний (більш надійний) варіант:** перехід на PostgreSQL з нативним RLS. Я б рекомендував зробити це в Phase 2, бо переписати pool-обгортку aiomysql → asyncpg — це 1-2 дні роботи, а гарантії стають інженерно міцними.
+Application-level RLS: усі запити на `farms`, `farm_years`, `farm_year_*` обов'язково проходять через `FarmService.list_for_user(user_id)`, що підставляє:
+```sql
+WHERE farm_id IN (
+  SELECT f.id FROM farms f
+  JOIN memberships m ON m.org_id = f.org_id
+  WHERE m.user_id = :user_id
+)
+```
+Прямий SQL до цих таблиць заборонений code-style-правилом. Інтеграційні тести перевіряють ізоляцію між організаціями.
 
 ### 9.4. Шифрування критичних полів
 
@@ -579,18 +599,12 @@ forms (1) ───< (N) attachments (PDF, фото накладних)
 |---|---|
 | Паролі (`users.password_hash`) | bcrypt cost 12 |
 | TOTP-секрети (`users.totp_secret`) | AES-256-GCM, ключ у Vault |
-| Чутливі економічні поля (виручка, ціна продажу, площа) | AES-256-GCM на app-рівні; SQL не може агрегувати без розшифровки |
-| Email | зберігається у відкритому вигляді (для пошуку і логіну), але вся пошта пересилається TLS-only |
+| Чутливі економічні поля (ціни, площі, обсяги) | AES-256-GCM на app-рівні |
+| Email | відкритий вигляд (для пошуку і логіну), пересилання TLS-only |
 | Refresh-token у БД | hashed (SHA-256) |
-| Audit-log | у відкритому вигляді (це інструмент розслідування) |
+| Audit-log | відкритий вигляд (інструмент розслідування) |
 
-**Проблема з шифруванням економічних полів:** ми не можемо ефективно агрегувати "середній МД по регіону" в SQL, якщо `revenue` зашифрований. Рішення:
-
-- Шифруємо самі введені первинні поля (ціни, площі, обсяги).
-- Розраховані агрегати (`gross_margin`, `gm1`...`gm3`, `profit`) зберігаємо у відкритому вигляді, але **тільки після того, як користувач явно дав згоду на участь в анонімних агрегатах** (`consent_log` → `data_aggregation`).
-- Для користувачів без згоди, обчислені поля теж зашифровані — тоді сервер їх просто не використовує в агрегатах.
-
-Це компроміс. Альтернатива — гомоморфне шифрування — занадто складна для MVP.
+Розраховані агрегати (`gross_margin`, `gm1..gm3`, `profit`) зберігаємо у відкритому вигляді тільки при явній згоді організації на участь в анонімних агрегатах (`consent_log.data_aggregation`). Без згоди — теж шифруються.
 
 ---
 
@@ -898,6 +912,39 @@ ORDER BY f.updated_at DESC;
 4. Якщо користувач — `owner` єдиної організації, спочатку треба передати ownership.
 5. Дані з агрегатів видаляються миттєво при revoke `data_aggregation` consent.
 
+### 11.6. CrossModuleValidator — перехресна валідація між вкладками
+
+`CrossModuleValidator` — сервісний клас, що запускається після кожного авто-збереження `farm_year_version`. Перевіряє 9 правил між даними різних галузевих вкладок:
+
+| # | Правило | Деталі |
+|---|---|---|
+| 1 | **Земля не перевищена** | Сума `area_ha` по всіх культурах рослинництва ≤ `farm_year_general.arable_land_ha` |
+| 2 | **Пасовища не перевищені** | `dairy.pasture_ha + beef.pasture_ha` ≤ `farm_year_general.pasture_ha` |
+| 3 | **Праця не переповнена** | Сума `labor_hours` по всіх галузях / 1840 ≤ `employees_full_time + employees_seasonal * 0.5` (приблизна перевірка, warning) |
+| 4 | **Амортизація не подвоєна** | Якщо і рослинництво, і тваринництво використовують одну техніку — попередження про потенційне подвійне списання `mechanization_cost` |
+| 5 | **Побічна продукція рослинництва → тваринництво** | Якщо є crop і dairy/bulls/swine — перевірити, що солома/сіно в crop задекларована як побічна і не проставлена ще раз у витратах тваринництва |
+| 6 | **Органічні добрива** | Якщо є тваринництво — нагадати, що гній є джерелом добрив для рослинництва (warning, не блокер) |
+| 7 | **Зерно власного виробництва на корм** | Якщо crop.yield_main_qha задекларовано, але ціна = 0 для зернових — попередження про можливе відображення внутрішнього споживання |
+| 8 | **Підписка обмежує кількість галузей** | Tier `free` → максимум 1 активна спеціалізація; tier `farmer` → до 3; tier `team+` → без обмежень |
+| 9 | **Методологія однакова** | Усі галузеві дані в рамках одного `farm_year` мусять використовувати однакову `methodology_version` |
+
+Результат валідатора:
+```python
+@dataclass
+class CrossValidationResult:
+    issues: list[CrossValidationIssue]   # warning або error
+    is_blocking: bool                    # true якщо є хоч одна error (блокує finalize)
+
+@dataclass
+class CrossValidationIssue:
+    rule_id: int          # 1..9
+    severity: Literal["warning", "error"]
+    message_uk: str       # текст для UI
+    affected_tabs: list[str]  # ["crop", "dairy"]
+```
+
+Результат зберігається у `farm_year_versions.validation_issues` (JSON) і повертається клієнту у відповіді на save-запит. Клієнт відображає warning-банер на відповідних вкладках. Кнопка «Закрити рік» неактивна, якщо `is_blocking = true`.
+
 ---
 
 ## 12. Frontend-архітектура
@@ -1066,20 +1113,40 @@ PATCH  /api/v1/orgs/{org_id}/members/{user_id}  body: {role}   → {ok}
 POST   /api/v1/orgs/{org_id}/consent body: {type, granted}     → {ok}
 ```
 
-### 13.3. Форми
+### 13.3. Господарства та річні звіти (замість «форм»)
 
 ```
-GET    /api/v1/forms?org_id=...&module=...&year=...           → [forms]
-POST   /api/v1/forms              body: {org_id, module, name} → {form}
-GET    /api/v1/forms/{form_id}                                 → {form, current_data}
-PATCH  /api/v1/forms/{form_id}    body: {name?, status?}       → {form}
-DELETE /api/v1/forms/{form_id}                                 → {ok}
-POST   /api/v1/forms/{form_id}/save  body: {data, comment?}    → {version}
-GET    /api/v1/forms/{form_id}/versions                        → [versions]
-GET    /api/v1/forms/{form_id}/versions/{version_id}           → {version, data}
-POST   /api/v1/forms/{form_id}/finalize                        → {form}
-POST   /api/v1/forms/{form_id}/reopen body: {reason}           → {form}
-POST   /api/v1/forms/{form_id}/share  body: {user_email, role} → {share}
+# Господарства (farms)
+GET    /api/v1/orgs/{org_id}/farms                           → [farms]
+POST   /api/v1/orgs/{org_id}/farms       body: {name, region, org_form}  → {farm}
+GET    /api/v1/farms/{farm_id}                               → {farm}
+PATCH  /api/v1/farms/{farm_id}           body: partial        → {farm}
+DELETE /api/v1/farms/{farm_id}                               → {ok}
+
+# Річні звіти (farm_years)
+GET    /api/v1/farms/{farm_id}/years                         → [farm_years]
+POST   /api/v1/farms/{farm_id}/years     body: {year}         → {farm_year}
+GET    /api/v1/farm-years/{farm_year_id}                     → {farm_year, general, specializations}
+DELETE /api/v1/farm-years/{farm_year_id}                     → {ok}
+POST   /api/v1/farm-years/{farm_year_id}/finalize            → {farm_year}
+POST   /api/v1/farm-years/{farm_year_id}/reopen  body:{reason}→ {farm_year}
+
+# Збереження (авто-збереження з усіма вкладками одним запитом)
+POST   /api/v1/farm-years/{farm_year_id}/save
+       body: {general?, crop?, dairy?, bulls?, swine?, poultry?, bees?, comment?}
+       → {version, validation_issues}
+
+# Версіонування
+GET    /api/v1/farm-years/{farm_year_id}/versions            → [versions]
+GET    /api/v1/farm-years/{farm_year_id}/versions/{v_id}     → {version, data}
+
+# Управління спеціалізаціями (активні вкладки)
+PUT    /api/v1/farm-years/{farm_year_id}/specializations
+       body: [{module: "crop", is_active: true, sort_order: 1}, ...]
+       → {specializations}
+
+# Маржинальний дохід (агрегат по всіх галузях)
+GET    /api/v1/farm-years/{farm_year_id}/margin-summary      → {summary_by_module, total}
 ```
 
 ### 13.4. Розрахунки
@@ -1157,20 +1224,21 @@ fontFamily: {
 
 ### 14.2. Інформаційна архітектура
 
-Три головних рівня навігації:
+Три головних рівні навігації:
 
 ```
 Левий сайдбар (постійний):
 ├── 🌾 АгроФорма           — лого, посилання на dashboard
 ├── 🏢 [Назва організації] ▼ — switcher, якщо користувач у кількох
 │
-│ Модулі:
-├── 🌱 Рослинництво
-├── 🐄 Молочна ВРХ
-├── 🐂 Розведення бичків
-├── 🐷 Відгодівля свиней
-├── 🐔 Птахівництво
-├── 🐝 Бджільництво
+│ Господарства:
+├── 🏡 Ферма «Назва 1»     ← розгортається
+│     ├── 2025 [draft]
+│     ├── 2024 [final]
+│     └── + Додати рік
+├── 🏡 Ферма «Назва 2»
+│     └── ...
+├── + Додати господарство
 │
 │ Аналітика:
 ├── 📊 Бенчмарки           — Phase 2
@@ -1183,7 +1251,7 @@ fontFamily: {
 └── 📜 Аудит-лог            — для owner/admin
 ```
 
-При виборі модуля справа з'являється список форм. При виборі форми — основна робоча область з вкладками (як у прототипі).
+При виборі року (farm_year) — відкривається workspace з вкладками (детально — розділ 14.5).
 
 ### 14.3. Ключові UX-принципи
 
@@ -1204,7 +1272,46 @@ fontFamily: {
 3. Welcome-tour 4 кроки: "Ось список модулів", "Ось список форм", "Ось підказки", "Ось експорт".
 4. Пропозиція: "Спробувати на прикладі (5 хв)" або "Створити порожню форму".
 
-Якщо вибрано "Спробувати на прикладі" — створюється демо-форма "Озима пшениця, Полтавщина 2024" і одразу показується каскад МД зі стрілками "ось тут видно, скільки ви заробляєте".
+Якщо вибрано "Спробувати на прикладі" — створюється демо господарство "Демо-ферма, Полтавщина 2024" з активованими вкладками Рослинництво + Молочна ВРХ і одразу показується підсумковий МД.
+
+### 14.5. Workspace річного звіту (головна робоча область)
+
+Після вибору `farm_year` з сайдбару — відкривається повноекранний workspace:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ 🏡 Ферма «Зелений луг» · 2025 · [draft]          [Закрити рік] │
+├────────────────────────────────────────────────────────────────-┤
+│ Загальна │ Рослинництво │ Молочна ВРХ │ Маржинальний дохід │ 📊 │
+│ інформ.  │              │             │ (читання)          │    │
+├──────────┴──────────────┴─────────────┴────────────────────┴───┤
+│                                                                 │
+│   [Вміст активної вкладки]                                      │
+│                                                                 │
+│   Авто-збережено: 14:23:01     ⚠ 1 попередження                │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Вкладки workspace:**
+
+| Вкладка | Завжди видима | Умова показу | Призначення |
+|---------|:---:|---|---|
+| Загальна інформація | ✓ | — | Назва ферми, регіон, ОТГ, земля, персонал; checkbox-и вибору активних галузей |
+| Рослинництво | — | crop in specializations | Культури, площі, врожайність, витрати, МД на культуру |
+| Молочна ВРХ | — | dairy in specializations | Поголів'я, надій, витрати, МД на корову |
+| Бички | — | bulls in specializations | Відгодівля ВРХ |
+| Свині | — | swine in specializations | Відгодівля свиней |
+| Птахівництво | — | poultry in specializations | Бройлер/несучка |
+| Бджільництво | — | bees in specializations | Мед, воск, якість по ДСТУ |
+| Маржинальний дохід | ✓ | — | Read-only агрегат по всіх галузях; каскад МД I→II→III→ПД→Прибуток |
+| Аналіз і звіт | ✓ | — | Порівняння з попереднім роком, коментарі, кнопки PDF/Excel |
+
+**UX-правила:**
+- Вибір галузей у «Загальній інформації» показує/ховає вкладки без перезавантаження (Zustand store).
+- При видаленні галузі з переліку — діалог "Ваші дані збережено і можна повернути, галузь просто приховано".
+- Warning-банер з`являється на відповідних вкладках при порушенні правил CrossModuleValidator (розділ 11.6).
+- На вкладці «Маржинальний дохід» — кнопка «Розгорнути деталі» показує розбивку по культурах/поголів'ю.
+- Авто-збереження з дебаунсом 1 с; індикатор стану: "Зберігається…" / "Збережено 14:23" / "Помилка збереження (повтор)".
 
 ---
 

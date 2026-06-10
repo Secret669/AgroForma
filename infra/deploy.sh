@@ -1,5 +1,5 @@
-#!/bin/bash
-# АгроФорма 2.0 — Production deployment script
+﻿#!/bin/bash
+# АгроФорма — Production deployment script
 # Usage: ./infra/deploy.sh <server_ip> <ssh_key_path>
 
 set -euo pipefail
@@ -85,6 +85,16 @@ ssh $SSH_OPTS ubuntu@$SERVER << REMOTE
   nohup uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 >> /tmp/agroforma-backend.log 2>&1 &
   sleep 3
   curl -s http://localhost:8000/api/v1/healthz && echo "Backend OK"
+REMOTE
+
+# 8. Build and restart frontend Docker container
+echo "=== Building frontend Docker image on server ==="
+ssh $SSH_OPTS ubuntu@$SERVER << REMOTE
+  cd $REMOTE_DIR
+  docker build -t agroforma-frontend:latest ./frontend/
+  cd $REMOTE_DIR/infra
+  docker compose -f docker-compose.prod.yml up -d --no-deps --force-recreate frontend
+  echo "Frontend container restarted"
 REMOTE
 
 echo "=== Deployment complete ==="

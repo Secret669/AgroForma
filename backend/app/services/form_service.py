@@ -1,10 +1,15 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.audit.writer import AuditWriter
 from app.infrastructure.db.models.form import Form, FormShare, FormVersion
+
+
+def _filter_for_model(data: dict, model_class: type) -> dict:
+    cols = {c.key for c in model_class.__table__.columns}
+    return {k: v for k, v in data.items() if k in cols}
 
 
 class FormService:
@@ -37,7 +42,6 @@ class FormService:
     ) -> list[Form]:
         q = select(Form).where(Form.org_id == org_id, Form.deleted_at.is_(None))
         if role in ("student",):
-            # student sees only own + shared
             shared_q = select(FormShare.form_id).where(FormShare.user_id == user_id)
             q = q.where((Form.created_by == user_id) | Form.id.in_(shared_q))
         if module:
@@ -57,11 +61,9 @@ class FormService:
         form = await self.get_form(form_id)
         if not form:
             raise ValueError("Form not found")
-        if form.status == "final":
-            raise ValueError("Cannot update a finalized form. Reopen it first.")
         for key, value in kwargs.items():
             setattr(form, key, value)
-        form.updated_at = datetime.utcnow()
+        form.updated_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()
         await self._audit.write("form.update", "form", entity_id=form_id, user_id=user_id, after=dict(kwargs))
         return form
@@ -70,29 +72,10 @@ class FormService:
         form = await self.get_form(form_id)
         if not form:
             raise ValueError("Form not found")
-        form.deleted_at = datetime.utcnow()
+        form.deleted_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()
         await self._audit.write("form.delete", "form", entity_id=form_id, user_id=user_id, after={})
 
-    async def finalize_form(self, form_id: str, user_id: str) -> Form:
-        form = await self.get_form(form_id)
-        if not form:
-            raise ValueError("Form not found")
-        form.status = "final"
-        form.updated_at = datetime.utcnow()
-        await self._db.flush()
-        await self._audit.write("form.finalize", "form", entity_id=form_id, user_id=user_id, after={"status": "final"})
-        return form
-
-    async def reopen_form(self, form_id: str, user_id: str, reason: str) -> Form:
-        form = await self.get_form(form_id)
-        if not form:
-            raise ValueError("Form not found")
-        form.status = "draft"
-        form.updated_at = datetime.utcnow()
-        await self._db.flush()
-        await self._audit.write("form.reopen", "form", entity_id=form_id, user_id=user_id, after={"status": "draft", "reason": reason})
-        return form
 
     async def create_version(self, form_id: str, user_id: str, comment: str | None = None) -> FormVersion:
         result = await self._db.execute(
@@ -104,3 +87,106 @@ class FormService:
         self._db.add(version)
         await self._db.flush()
         return version
+
+    async def get_form_data(self, form_id: str) -> dict:
+        """Return the latest saved data for a form as a plain dict."""
+        from sqlalchemy import select as sa_select
+        from app.infrastructure.db.models.form import FormVersion
+        from app.infrastructure.db.models.crop_data import CropData
+        from app.infrastructure.db.models.dairy_data import DairyData
+        from app.infrastructure.db.models.bulls_data import BullsData
+        from app.infrastructure.db.models.swine_data import SwineData
+        from app.infrastructure.db.models.poultry_data import PoultryData
+        from app.infrastructure.db.models.bees_data import BeesData
+
+        _data_models = {
+            "crop": CropData, "dairy": DairyData, "bulls": BullsData,
+            "swine": SwineData, "poultry": PoultryData, "bees": BeesData,
+        }
+
+        form = await self.get_form(form_id)
+        if not form:
+            raise ValueError("Form not found")
+        if not form.current_version_id:
+            return {}
+
+        model_cls = _data_models.get(form.module)
+        if not model_cls:
+            return {}
+
+        result = await self._db.execute(
+            sa_select(model_cls).where(model_cls.form_version_id == form.current_version_id)
+        )
+        record = result.scalar_one_or_none()
+        if not record:
+            return {}
+
+        cols = {c.key for c in model_cls.__table__.columns}
+        return {k: getattr(record, k) for k in cols if k not in ("id", "form_version_id")}
+
+    async def save_form_data(self, form_id: str, user_id: str, data: dict) -> dict:
+        from app.domain.methodology.registry import get_calculator
+        from app.schemas.form_crop import CropInput
+        from app.schemas.form_dairy import DairyInput
+        from app.schemas.form_bulls import BullsInput
+        from app.schemas.form_swine import SwineInput
+        from app.schemas.form_poultry import PoultryInput
+        from app.schemas.form_bees import BeesInput
+        from app.infrastructure.db.models.crop_data import CropData
+        from app.infrastructure.db.models.dairy_data import DairyData
+        from app.infrastructure.db.models.bulls_data import BullsData
+        from app.infrastructure.db.models.swine_data import SwineData
+        from app.infrastructure.db.models.poultry_data import PoultryData
+        from app.infrastructure.db.models.bees_data import BeesData
+
+        _schemas: dict[str, type] = {
+            "crop": CropInput,
+            "dairy": DairyInput,
+            "bulls": BullsInput,
+            "swine": SwineInput,
+            "poultry": PoultryInput,
+            "bees": BeesInput,
+        }
+        _models: dict[str, type] = {
+            "crop": CropData,
+            "dairy": DairyData,
+            "bulls": BullsData,
+            "swine": SwineData,
+            "poultry": PoultryData,
+            "bees": BeesData,
+        }
+
+        form = await self.get_form(form_id)
+        if not form:
+            raise ValueError("Form not found")
+        if form.status == "final":
+            raise ValueError("Cannot save a finalized form. Reopen it first.")
+
+        module = form.module
+        schema_cls = _schemas.get(module)
+        model_cls = _models.get(module)
+        if not schema_cls or not model_cls:
+            raise ValueError(f"Save not yet supported for module: {module}")
+
+        calc = get_calculator(form.methodology_version, module)
+        inp = schema_cls(**data)
+        result = calc(inp)
+
+        version = await self.create_version(form_id, user_id)
+
+        result_dict = result.model_dump()
+        db_fields = _filter_for_model(result_dict, model_cls)
+        record = model_cls(form_version_id=version.id, **db_fields)
+        self._db.add(record)
+
+        form.current_version_id = version.id
+        form.updated_at = datetime.now(UTC).replace(tzinfo=None)
+        await self._db.flush()
+
+        await self._audit.write(
+            "form.save", "form",
+            entity_id=form_id, user_id=user_id, org_id=form.org_id,
+            after={"version": version.version_number, "module": module},
+        )
+
+        return {**result.model_dump(mode="json"), "version": version.version_number}

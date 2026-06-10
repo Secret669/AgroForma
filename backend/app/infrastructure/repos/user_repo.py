@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,12 +26,14 @@ class UserRepo:
         password_hash: str,
         full_name: str,
         phone: str | None = None,
+        email_verified_at: object = None,
     ) -> User:
         user = User(
             email=email.lower(),
             password_hash=password_hash,
             full_name=full_name,
             phone=phone,
+            email_verified_at=email_verified_at,
         )
         self._db.add(user)
         await self._db.flush()
@@ -40,10 +42,10 @@ class UserRepo:
     async def update(self, user: User, **kwargs: object) -> User:
         for key, value in kwargs.items():
             setattr(user, key, value)
-        user.updated_at = datetime.utcnow()
+        user.updated_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()
         return user
 
     async def soft_delete(self, user: User) -> None:
-        user.deleted_at = datetime.utcnow()
+        user.deleted_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()

@@ -1,3 +1,4 @@
+import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,10 +24,15 @@ export function CreateOrgPage() {
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
+  const [serverError, setServerError] = React.useState<string | null>(null)
+
   const create = useMutation({
-    mutationFn: (data: FormValues) => apiClient.post<{ id: string; slug: string }>("/orgs", data),
+    mutationFn: (data: FormValues) => apiClient.post<{ id: string; slug: string }>("/api/v1/orgs", data),
     onSuccess: (res) => {
-      navigate(`/orgs/${res.data.id}/dashboard`);
+      navigate(`/orgs/${res.data.id}/farms`);
+    },
+    onError: () => {
+      setServerError("Не вдалося створити організацію. Перевірте дані та спробуйте ще раз.")
     },
   });
 
@@ -50,11 +56,12 @@ export function CreateOrgPage() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t("org.type")}</label>
             <select {...register("type")} className="w-full border rounded-md px-3 py-2 text-sm">
-              <option value="">{t("org.typeSelect")}</option>
-              <option value="farm">{t("org.typeFarm")}</option>
-              <option value="cooperative">{t("org.typeCooperative")}</option>
-              <option value="enterprise">{t("org.typeEnterprise")}</option>
-              <option value="education">{t("org.typeEducation")}</option>
+              <option value="">— оберіть тип —</option>
+              <option value="farm">Фермерське господарство</option>
+              <option value="cooperative">Кооператив</option>
+              <option value="individual">ФОП / Фізична особа</option>
+              <option value="advisory">Дорадчий сервіс</option>
+              <option value="university">Навчальний заклад</option>
             </select>
             {errors.type && <p className="text-red-600 text-xs mt-1">{errors.type.message}</p>}
           </div>
@@ -68,6 +75,9 @@ export function CreateOrgPage() {
             />
           </div>
 
+          {serverError && (
+            <p className="text-red-600 text-sm bg-red-50 border border-red-200 rounded-md px-3 py-2">{serverError}</p>
+          )}
           <button
             type="submit"
             disabled={create.isPending}

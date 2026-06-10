@@ -10,8 +10,13 @@ from app.infrastructure.db.models.email_token import EmailVerificationToken, Pas
 from app.infrastructure.db.models.session import Session
 from app.infrastructure.repos.user_repo import UserRepo
 from app.security.jwt import create_access_token, create_refresh_token
-from app.security.password import hash_password, verify_password
+from app.security.password import hash_password, is_password_pwned, verify_password
 from app.security.totp import verify_totp, decrypt_totp_secret
+
+
+def _utcnow() -> datetime:
+    """Naive UTC datetime, consistent across the entire module."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _sha256(value: str) -> str:
@@ -29,8 +34,18 @@ class AuthService:
         if existing:
             raise ValueError("Email already registered")
 
+        if await is_password_pwned(password):
+            raise ValueError("This password has appeared in a data breach. Please choose a different one.")
+
         pwd_hash = hash_password(password)
-        user = await self._user_repo.create(email=email, password_hash=pwd_hash, full_name=full_name)
+        auto_verify = settings.AUTO_VERIFY_EMAIL or not settings.mail_configured
+        verified_at = _utcnow() if auto_verify else None
+        user = await self._user_repo.create(
+            email=email,
+            password_hash=pwd_hash,
+            full_name=full_name,
+            email_verified_at=verified_at,
+        )
         await self._audit.write("user.register", "user", entity_id=user.id, after={"email": email})
         return user.id
 
@@ -40,7 +55,7 @@ class AuthService:
         ev = EmailVerificationToken(
             user_id=user_id,
             token_hash=token_hash,
-            expires_at=datetime.now(UTC) + timedelta(hours=24),
+            expires_at=_utcnow() + timedelta(hours=24),
         )
         self._db.add(ev)
         await self._db.flush()
@@ -58,12 +73,12 @@ class AuthService:
         ev = result.scalar_one_or_none()
         if not ev:
             raise ValueError("Invalid or already used token")
-        if ev.expires_at < datetime.now(UTC).replace(tzinfo=None):
+        if ev.expires_at < _utcnow():
             raise ValueError("Token expired")
-        ev.used_at = datetime.utcnow()
+        ev.used_at = _utcnow()
         user = await self._user_repo.get_by_id(ev.user_id)
         if user:
-            user.email_verified_at = datetime.utcnow()
+            user.email_verified_at = _utcnow()
         await self._db.flush()
 
     async def login(
@@ -95,10 +110,10 @@ class AuthService:
             refresh_token_hash=refresh_hash,
             ip_address=ip,
             user_agent=user_agent,
-            expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=settings.JWT_REFRESH_TTL),
+            expires_at=_utcnow() + timedelta(seconds=settings.JWT_REFRESH_TTL),
         )
         self._db.add(session)
-        user.last_login_at = datetime.utcnow()
+        user.last_login_at = _utcnow()
         await self._audit.write("user.login", "user", entity_id=user.id, user_id=user.id, ip=ip, after={"ip": ip})
         await self._db.flush()
         return access, refresh
@@ -115,19 +130,19 @@ class AuthService:
         session = result.scalar_one_or_none()
         if not session:
             raise ValueError("Invalid refresh token")
-        if session.expires_at < datetime.utcnow():
+        if session.expires_at < _utcnow():
             raise ValueError("Refresh token expired")
 
         new_access = create_access_token(session.user_id)
         new_refresh = create_refresh_token(session.user_id)
-        session.revoked_at = datetime.utcnow()
+        session.revoked_at = _utcnow()
 
         new_session = Session(
             user_id=session.user_id,
             refresh_token_hash=_sha256(new_refresh),
             ip_address=session.ip_address,
             user_agent=session.user_agent,
-            expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=settings.JWT_REFRESH_TTL),
+            expires_at=_utcnow() + timedelta(seconds=settings.JWT_REFRESH_TTL),
         )
         self._db.add(new_session)
         await self._db.flush()
@@ -141,7 +156,7 @@ class AuthService:
         )
         session = result.scalar_one_or_none()
         if session:
-            session.revoked_at = datetime.utcnow()
+            session.revoked_at = _utcnow()
             await self._db.flush()
 
     async def logout_all(self, user_id: str) -> None:
@@ -149,27 +164,33 @@ class AuthService:
         await self._db.execute(
             update(Session)
             .where(Session.user_id == user_id, Session.revoked_at.is_(None))
-            .values(revoked_at=datetime.utcnow())
+            .values(revoked_at=_utcnow())
         )
         await self._db.flush()
 
-    async def request_password_reset(self, email: str) -> str | None:
+    async def request_password_reset(self, email: str) -> None:
+        import asyncio
+        from app.infrastructure.mail.service import MailService
         user = await self._user_repo.get_by_email(email)
         if not user:
-            return None
+            return
         token = secrets.token_urlsafe(32)
         token_hash = _sha256(token)
         pr = PasswordResetToken(
             user_id=user.id,
             token_hash=token_hash,
-            expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1),
+            expires_at=_utcnow() + timedelta(hours=1),
         )
         self._db.add(pr)
         await self._db.flush()
-        return token
+        loop = asyncio.get_running_loop()
+        try:
+            await loop.run_in_executor(None, MailService().send_password_reset_email, user.email, token)
+        except Exception:
+            pass
 
     async def set_password(self, token: str, new_password: str) -> None:
-        from sqlalchemy import select
+        from sqlalchemy import select, update as sa_update
         token_hash = _sha256(token)
         result = await self._db.execute(
             select(PasswordResetToken).where(
@@ -180,10 +201,18 @@ class AuthService:
         pr = result.scalar_one_or_none()
         if not pr:
             raise ValueError("Invalid or used token")
-        if pr.expires_at < datetime.utcnow():
+        if pr.expires_at < _utcnow():
             raise ValueError("Token expired")
-        pr.used_at = datetime.utcnow()
+        if await is_password_pwned(new_password):
+            raise ValueError("This password has appeared in a data breach. Please choose a different one.")
+        pr.used_at = _utcnow()
         user = await self._user_repo.get_by_id(pr.user_id)
         if user:
             user.password_hash = hash_password(new_password)
+            # Revoke all active sessions — force re-login after password change
+            await self._db.execute(
+                sa_update(Session)
+                .where(Session.user_id == user.id, Session.revoked_at.is_(None))
+                .values(revoked_at=_utcnow())
+            )
         await self._db.flush()

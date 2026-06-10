@@ -1,5 +1,5 @@
 """GDPR right-to-be-forgotten: soft-delete with 30-day grace period."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +22,7 @@ class AccountDeletionService:
             raise ValueError("User not found")
         if not verify_password(password, user.password_hash):
             raise ValueError("Invalid password")
-        grace_end = datetime.utcnow() + timedelta(days=30)
+        grace_end = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=30)
         user.deleted_at = grace_end
         await self._db.flush()
         await self._audit.write(
@@ -40,7 +40,7 @@ class AccountDeletionService:
         user = result.scalar_one_or_none()
         if not user or not user.deleted_at:
             raise ValueError("No pending deletion found")
-        if user.deleted_at < datetime.utcnow():
+        if user.deleted_at < datetime.now(UTC).replace(tzinfo=None):
             raise ValueError("Grace period has already expired")
         user.deleted_at = None
         await self._db.flush()

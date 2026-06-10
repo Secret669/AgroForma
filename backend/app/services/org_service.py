@@ -54,7 +54,7 @@ class OrgService:
             raise ValueError("Org not found")
         for key, value in kwargs.items():
             setattr(org, key, value)
-        org.updated_at = datetime.utcnow()
+        org.updated_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()
         await self._audit.write("org.update", "organization", entity_id=org_id, user_id=user_id, org_id=org_id, after=dict(kwargs))
         return org
@@ -63,7 +63,7 @@ class OrgService:
         org = await self.get_org(org_id)
         if not org:
             raise ValueError("Org not found")
-        org.deleted_at = datetime.utcnow()
+        org.deleted_at = datetime.now(UTC).replace(tzinfo=None)
         await self._db.flush()
         await self._audit.write("org.delete", "organization", entity_id=org_id, user_id=user_id, org_id=org_id, after={})
 
@@ -83,6 +83,7 @@ class OrgService:
         return token
 
     async def accept_invitation(self, token: str, user_id: str) -> None:
+        from app.infrastructure.db.models.user import User
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         result = await self._db.execute(
             select(Invitation).where(Invitation.token_hash == token_hash, Invitation.accepted_at.is_(None))
@@ -90,9 +91,17 @@ class OrgService:
         inv = result.scalar_one_or_none()
         if not inv:
             raise ValueError("Invalid or used invitation")
-        if inv.expires_at < datetime.utcnow():
+        if inv.expires_at < datetime.now(UTC).replace(tzinfo=None):
             raise ValueError("Invitation expired")
-        inv.accepted_at = datetime.utcnow()
+        user = await self._db.scalar(select(User).where(User.id == user_id))
+        if not user or user.email.lower() != inv.email.lower():
+            raise ValueError("This invitation was sent to a different email address")
+        existing = await self._db.scalar(
+            select(Membership).where(Membership.org_id == inv.org_id, Membership.user_id == user_id)
+        )
+        if existing:
+            raise ValueError("You are already a member of this organization")
+        inv.accepted_at = datetime.now(UTC).replace(tzinfo=None)
         membership = Membership(user_id=user_id, org_id=inv.org_id, role=inv.role, invited_by=inv.invited_by)
         self._db.add(membership)
         await self._db.flush()
